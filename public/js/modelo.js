@@ -39,7 +39,7 @@ export const PARAMS_DEFECTO = {
   volanteoBimestre: 5000,
   radioBimestre: 2000,
   internetMes: 5000,
-  contratacionesMes: 10,
+  contratacionesMes: 10,    // respaldo: en el sitio manda el promedio real de altas de 12 meses (meta.json → modeloCosto)
   isRenuncia: 2000,
   mesesServicio: 12,       // antigüedad del despedido, en meses (la indemnización es proporcional)
 };
@@ -49,7 +49,9 @@ export const PARAMS_DEFECTO = {
 // pauta e internet tal cual; volanteo y radio ×2 (el modelo los pide por bimestre); kit, polígrafo y viáticos
 // ÷ contrataciones del mes (el modelo los cobra por contratado; el polígrafo es para todos desde 2026-12-21).
 // Los valores de PARAMS_DEFECTO quedan de respaldo si la pestaña no trae el dato (y de ancla del validador).
+// contratacionesMes va primero: es el promedio real de altas de 12 meses (pestaña ALTAS) y el divisor de lo demás.
 const GASTOS_DEL_SHEET = {
+  contratacionesMes: ['contratacionesMes', (x) => x],
   pautaMes: ['pautaRedesMes', (x) => x],
   volanteoMes: ['volanteoBimestre', (x) => x * 2],
   radioMes: ['radioBimestre', (x) => x * 2],
@@ -62,7 +64,7 @@ export function aplicarGastosDelSheet(meta, p = PARAMS_DEFECTO) {
   const g = meta?.modeloCosto;
   if (!g) return;
   for (const [k, [param, conv]] of Object.entries(GASTOS_DEL_SHEET)) {
-    if (typeof g[k] === 'number' && Number.isFinite(g[k]) && g[k] >= 0) p[param] = Math.round(conv(g[k], p) * 100) / 100;
+    if (typeof g[k] === 'number' && Number.isFinite(g[k]) && (k === 'contratacionesMes' ? g[k] > 0 : g[k] >= 0)) p[param] = Math.round(conv(g[k], p) * 100) / 100;
   }
 }
 

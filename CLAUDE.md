@@ -153,6 +153,12 @@ los controles no dependan del sheet. El log del pipeline dice qué valores usó.
 coordinadora de RRHH NO se conectan** (expondría el sueldo de personas identificables; la planilla solo sale como total).
 **Polígrafo para todos (Oscar, 2026-12-21):** todos los contratados pasan polígrafo (antes "el que lo requiera"); el
 modelo ya lo cobraba en cada contratación, así que el costo no cambió; en la pestaña va como Q3,000 × contrataciones del mes.
+**Contrataciones al mes = promedio real (Oscar, 2026-12-21, "toda la empresa"):** `contratacionesMes` ya no es un 10
+fijo en el sitio: el pipeline publica en `meta.json → modeloCosto.contratacionesMes` el promedio de altas de los últimos
+12 meses cerrados de la serie `total` del indicador calculado (pestaña ALTAS, toda la empresa sin Friotec; dic 2025–nov
+2026 = 199 altas → 16.6). Es el divisor de la publicidad, el tiempo del jefe de RRHH y el gasto mensual de kit,
+polígrafo y viáticos (por eso en la pestaña se escribe el gasto REAL del mes, no "× 10"). No usar el control de
+VACANTES como divisor: registra ~la mitad de las altas. El 10 del código queda de respaldo y en el validador.
 La "coordinadora de RRHH" del modelo es el **comodín** que RRHH manda a la tienda a cubrir la
 plaza (fila "Apoyo Coordinadora RRHH" del Excel); por eso está junto al jefe de tienda en
 "Cobertura interna" y se multiplica por la fracción de vacantes en que sí va.

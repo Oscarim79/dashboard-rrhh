@@ -77,7 +77,7 @@ const CONTROLES = [
   { k: 'volanteoBimestre', eti: 'Volanteo y roll-ups (Q/bimestre)', fijo: true, fmt: fq },
   { k: 'radioBimestre', eti: 'Radio (Q/bimestre)', fijo: true, fmt: fq },
   { k: 'internetMes', eti: 'Internet (Q/mes)', fijo: true, fmt: fq },
-  { k: 'contratacionesMes', eti: 'Contrataciones promedio al mes', fijo: true, fmt: (v) => `${v}` },
+  { k: 'contratacionesMes', eti: 'Contrataciones al mes (promedio real de los últimos 12 meses, toda la empresa)', fijo: true, fmt: (v) => fmtNum(v) },
   { f: 'atraccion' },
   { k: 'salarioJefeRRHH', eti: 'Salario del jefe de RRHH', fijo: true, fmt: fq },
   { k: 'pctJefeRRHH', eti: 'Tiempo del jefe de RRHH en reclutar', fijo: true, fmt: fp },

@@ -1085,16 +1085,33 @@ let presupuestoJson = null;
   // 2026-12-21). Van en meta.json (que cargan todas las páginas que costean), aunque el presupuesto en sí no se publique.
   // Lo que la pestaña no traiga se queda con el valor de public/js/modelo.js.
   metaJson.modeloCosto = modelo;
+  // Contrataciones al mes del modelo (Oscar, 2026-12-21): promedio REAL de altas de toda la empresa (pestaña ALTAS,
+  // serie total del indicador calculado, sin Friotec) en los últimos 12 meses cerrados, en vez de un 10 fijo. Es el
+  // divisor de la publicidad, el tiempo del jefe de RRHH y el gasto mensual de kit, polígrafo y viáticos.
+  // No se usa el control de VACANTES: registra solo una parte de las plazas (≈ la mitad de las altas).
+  {
+    const meses = (rotacionJson.calculado?.series?.total ?? []).filter((m) => !m.parcial).slice(-12);
+    if (meses.length >= 6) {
+      const altas = meses.reduce((t, m) => t + m.altas, 0);
+      const prom = Math.round((altas / meses.length) * 10) / 10;
+      if (prom > 0) {
+        modelo.contratacionesMes = prom;
+        modelo.contratacionesPeriodo = { desde: meses[0].ym, hasta: meses.at(-1).ym, meses: meses.length, altas };
+      }
+    }
+    if (modelo.contratacionesMes == null) calidad.push({ tipo: 'aviso', mensaje: 'No hay suficientes meses de ALTAS para el promedio de contrataciones; el modelo de costo usa el valor fijo del código.' });
+  }
   {
     const p = { ...PARAMS_DEFECTO };
     aplicarGastosDelSheet(metaJson, p);
     const fq = (x) => `Q${(Math.round(x * 100) / 100).toLocaleString('en-US')}`;
-    const ETI = { pautaRedesMes: 'pauta /mes', volanteoBimestre: 'volanteo /bim', radioBimestre: 'radio /bim', internetMes: 'internet /mes',
+    const ETI = { contratacionesMes: 'contrataciones /mes', pautaRedesMes: 'pauta /mes', volanteoBimestre: 'volanteo /bim', radioBimestre: 'radio /bim', internetMes: 'internet /mes',
       kit: 'kit /contratado', poligrafo: 'polígrafo /contratado', viaticos: 'viáticos /contratado' };
+    const fmt = (k, x) => (k === 'contratacionesMes' ? String(x) : fq(x));
     console.log('Modelo de costo (reclutamiento): ' + Object.entries(ETI).map(([k, e]) => p[k] === PARAMS_DEFECTO[k]
-      ? `${e} ${fq(p[k])}`
-      : `${e} ${fq(p[k])} (el código decía ${fq(PARAMS_DEFECTO[k])})`).join(' · ') +
-      ` · de la pestaña: ${Object.keys(modelo).length ? Object.keys(modelo).join(', ') : 'nada'}`);
+      ? `${e} ${fmt(k, p[k])}`
+      : `${e} ${fmt(k, p[k])} (el código decía ${fmt(k, PARAMS_DEFECTO[k])})`).join(' · ') +
+      ` · del sheet: ${Object.keys(modelo).filter((k) => k !== 'contratacionesPeriodo').join(', ') || 'nada'}`);
   }
   if (json) {
     // la verificación anti-fugas de esta pestaña corre más abajo, junto a la general
