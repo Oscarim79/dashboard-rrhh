@@ -187,6 +187,17 @@ Q76,101); el dashboard implementa el modelo acordado, no ese residuo.
   mínimo y máximo distintos por región. Sin montos en la página (se definen con Gerencia). También figura como
   punto condicional ("si se acepta") en "Lo que queda por definir al aprobarla".
 
+- **Presupuesto de RRHH en Propuesta (Oscar, 2026-12-21).** Pestaña opcional PRESUPUESTO RRHH del sheet (TIPO
+  FIJO / PROPUESTA / INVERSION, RUBRO, CONCEPTO, CARGO A, MONTO MENSUAL, MONTO ANUAL O UNICO, NOTA), leída por
+  `scripts/lib/presupuesto.mjs` → `presupuesto.json` → sección "Presupuesto de RRHH" al final de la página (oculta si no
+  hay montos). Antes la regla era "costos e inversión no van en la página"; Oscar pidió mostrar costos fijos y lo que
+  suma la propuesta. **Privacidad:** las filas del rubro PERSONAL / PLANILLA / SALARIOS (equipo de RRHH, 3 personas
+  identificables) se publican SOLO como un total por tipo y área; la columna NOTA no se publica; filas sin monto no se
+  publican; si el anti-fugas encuentra algo en esa pestaña, solo se deja de publicar el presupuesto (no aborta el
+  tablero). El total de RRHH cuenta solo CARGO A = RRHH; lo de Comercial/Finanzas se muestra aparte. Plantilla:
+  `scripts/generar_plantilla_presupuesto.mjs`. La evaluación de costo/impacto de la propuesta es un documento privado
+  (ver ESTADO.md), no va al sitio.
+
 ## Friotec fuera de todo; Abi Q dentro de salidas, rotación y vacantes pero SIN costo (Oscar, 2026-09-16)
 
 - Dos listas en el pipeline. `MARCAS_EXCLUIDAS` (hoy solo **Friotec**): sus filas de SALIDAS y VACANTES no

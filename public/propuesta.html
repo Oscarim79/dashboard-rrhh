@@ -71,6 +71,19 @@
   .tabla-scroll { overflow-x: auto; }
   @media (max-width: 560px) { .comparativa { min-width: 560px; } }
 
+  /* presupuesto de RRHH */
+  .ppto { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-bottom: 4px; }
+  .ppto th, .ppto td { padding: 7px 8px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+  .ppto th { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tinta-suave); }
+  .ppto .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ppto tr.rubro td { font-weight: 700; padding-top: 12px; border-bottom: none; }
+  .ppto tr.concepto td:first-child { padding-left: 18px; }
+  .ppto tr.total td { font-weight: 700; border-top: 2px solid var(--tinta); border-bottom: none; }
+  .ppto tr.total + tr.total td { border-top: none; }
+  .ppto tr.otra td { color: var(--tinta-suave); }
+  .ppto .cargo-otra { display: inline-block; padding: 0 7px; border-radius: 999px; background: var(--ambar-suave); color: var(--ambar); font-size: 12px; font-weight: 600; }
+  @media (max-width: 560px) { .ppto .col-mes { display: none; } }
+
   /* modo "solo capacitador": para mostrar esa parte al gerente comercial por separado */
   body.solo-capacitador .solo-oculto { display: none !important; }
   body.solo-capacitador .portada h1 { font-size: 21px; }
@@ -340,6 +353,15 @@
       </ul>
     </div>
     <p style="margin-top:12px">La propuesta no sube un sueldo ni cambia a un jefe por decreto. Ataca el momento en que se decide quedarse o irse, <b>los primeros seis meses</b>: el capacitador comercial acompaña al nuevo desde el primer día hasta que puede quedarse solo y comisionar, y la asistente de RRHH le da seguimiento mientras se asienta, en vez de dejarlo aprender solo con un jefe de agencia que también tiene que vender. Y le pone <b>dueño</b> a las dos causas que hoy nadie gestiona: el clima y la actitud pasan a ser responsabilidad del <b>gerente comercial y de cada supervisor</b> en sus tiendas, con una métrica que se revisa cada mes; el salario y la retención pasan a tener quién los diseñe en RRHH. Sin eso, cualquier ajuste de salario se va por la misma puerta. Funciona mientras cada frente tenga dueño y tiempo real.</p>
+  </section>
+
+  <!-- ══════════ PRESUPUESTO DE RRHH (Oscar, 2026-12-21): pestaña PRESUPUESTO RRHH del sheet ══════════ -->
+  <section class="seccion solo-oculto" id="presupuesto" hidden>
+    <div class="seccion-num">Presupuesto</div>
+    <h2>Presupuesto de RRHH</h2>
+    <p id="ppto-lead"></p>
+    <div class="kpis" id="ppto-kpis"></div>
+    <div id="ppto-tablas"></div>
   </section>
 
   <p class="pie" id="pie-datos" style="margin-top:28px"></p>

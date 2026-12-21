@@ -2,7 +2,8 @@
 // contraseña, decisión del CEO 2026-09-07). Solo cargos, nunca nombres.
 // Las cifras vivas salen de los JSON del tablero (alcance: departamento Comercial);
 // el reparto de motivos que RRHH carga a mano vive en propuesta-datos.js.
-// Costos, remuneración e inversión NO van en la página: se discuten con el CEO.
+// Costos e inversión: solo en la sección "Presupuesto de RRHH" (Oscar, 2026-12-21), que sale de la pestaña
+// PRESUPUESTO RRHH del sheet (presupuesto.json); la planilla del equipo de RRHH va solo como total.
 import { DATOS } from './propuesta-datos.js';
 import { fmtNum, salidasDe, aplicarDesglose, SIN_DETALLE, marcarNavActiva, MES_LARGO,
   pintarSelectorPeriodo, dimsSalidas, etiquetaPeriodo, aniosYMeses } from './comun.js';
@@ -133,6 +134,62 @@ try {
     q('alt-ratio').innerHTML = `RRHH <b>no abre ninguna plaza nueva</b>: sigue con ${nProp} personas para ${fmtNum(plantilla)} colaboradores (${conRatio.toFixed(1)} por cada 100). Ojo: queda ${debajo ? 'por debajo del' : 'en el'} mínimo del sector (${bMin}); lo compensa que Comercial absorbe comodines y capacitador.`;
   }
 } catch (e) { console.warn('benchmark', e); }
+
+// ── presupuesto de RRHH (pestaña PRESUPUESTO RRHH del sheet) ─────────────────
+try {
+  const ppto = await carga('presupuesto.json');
+  const L = ppto?.lineas;
+  if (L?.length) {
+    const Q = (n) => `Q${fmtNum(Math.round(n))}`;
+    const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const de = (tipo) => L.filter((l) => l.tipo === tipo);
+    const suma = (ls, campo = 'anual') => ls.reduce((s, l) => s + (l[campo] ?? 0), 0);
+    const rrhh = (ls) => ls.filter((l) => l.cargo === 'RRHH');
+    const otras = (ls) => ls.filter((l) => l.cargo !== 'RRHH');
+    const porArea = (ls) => {
+      const m = {};
+      for (const l of otras(ls)) m[l.cargo] = (m[l.cargo] ?? 0) + l.anual;
+      return Object.entries(m).sort((a, b) => b[1] - a[1]);
+    };
+    const fijo = de('fijo'), prop = de('propuesta'), inv = de('inversion');
+    const fijoR = suma(rrhh(fijo)), propR = suma(rrhh(prop)), invR = suma(rrhh(inv));
+    const areasTxt = (ls) => porArea(ls).map(([a, v]) => `${Q(v)} ${esc(a)}`).join(' · ');
+
+    q('ppto-lead').innerHTML = fijo.length && prop.length
+      ? `RRHH cuesta hoy <b>${Q(fijoR)} al año</b>; con la propuesta su presupuesto sube a <b>${Q(fijoR + propR)}</b>. ${otras(prop).length ? `Además, la propuesta le cuesta ${porArea(prop).map(([a, v]) => `${Q(v)} a ${esc(a)}`).join(' y ')} al año.` : ''}`
+      : 'Costos del departamento y de la propuesta, por rubro y por área que los paga.';
+
+    const kpis = [];
+    if (fijo.length) kpis.push(`<div class="kpi"><div class="kpi-valor">${Q(fijoR)}</div><div class="kpi-eti">costo fijo de RRHH al año (${Q(suma(rrhh(fijo), 'mensual'))} al mes)</div>${otras(fijo).length ? `<div class="kpi-nota">Aparte, a cargo de otras áreas: ${areasTxt(fijo)}</div>` : ''}</div>`);
+    if (prop.length) kpis.push(`<div class="kpi"><div class="kpi-valor">${Q(suma(prop))}</div><div class="kpi-eti">al año suma la propuesta</div><div class="kpi-nota">${[propR ? `${Q(propR)} RRHH` : '', areasTxt(prop)].filter(Boolean).join(' · ')}</div></div>`);
+    if (inv.length) kpis.push(`<div class="kpi"><div class="kpi-valor">${Q(suma(inv))}</div><div class="kpi-eti">inversión de una sola vez</div>${invR !== suma(inv) ? `<div class="kpi-nota">${[invR ? `${Q(invR)} RRHH` : '', areasTxt(inv)].filter(Boolean).join(' · ')}</div>` : ''}</div>`);
+    q('ppto-kpis').innerHTML = kpis.join('');
+
+    const tabla = (titulo, ls, unico) => {
+      if (!ls.length) return '';
+      const rubros = [...new Set(ls.map((l) => l.rubro))];
+      const filas = rubros.map((r) => {
+        const del = ls.filter((l) => l.rubro === r);
+        return `<tr class="rubro"><td colspan="${unico ? 3 : 4}">${esc(r)}</td></tr>` + del.map((l) => `
+          <tr class="concepto${l.cargo === 'RRHH' ? '' : ' otra'}"><td>${esc(l.concepto)}</td>
+          <td>${l.cargo === 'RRHH' ? 'RRHH' : `<span class="cargo-otra">${esc(l.cargo)}</span>`}</td>
+          ${unico ? '' : `<td class="n col-mes">${l.mensual != null ? Q(l.mensual) : '—'}</td>`}
+          <td class="n">${Q(l.anual)}</td></tr>`).join('');
+      }).join('');
+      const tot = (eti, v) => `<tr class="total"><td colspan="2">${eti}</td>${unico ? '' : `<td class="n col-mes">${Q(v / 12)}</td>`}<td class="n">${Q(v)}</td></tr>`;
+      const totR = suma(rrhh(ls)), totO = suma(otras(ls));
+      return `<h3>${titulo}</h3><div class="tabla-scroll"><table class="ppto">
+        <thead><tr><th>Concepto</th><th>Lo paga</th>${unico ? '' : '<th class="n col-mes">Al mes</th>'}<th class="n">${unico ? 'Monto' : 'Al año'}</th></tr></thead>
+        <tbody>${filas}${totR ? tot('Total RRHH', totR) : ''}${totO ? tot('Total otras áreas', totO) : ''}</tbody></table></div>`;
+    };
+    q('ppto-tablas').innerHTML =
+      tabla('Costos fijos del departamento', fijo) +
+      tabla('Lo que suma la propuesta', prop) +
+      tabla('Inversiones de una sola vez', inv, true) +
+      (fijo.some((l) => l.agrupado) ? '<p class="pie" style="margin-top:8px">La planilla del equipo de RRHH se muestra como un solo total.</p>' : '');
+    q('presupuesto').hidden = false;
+  }
+} catch (e) { console.warn('presupuesto', e); }
 
 // ── pie ───────────────────────────────────────────────────────────────────────
 try {

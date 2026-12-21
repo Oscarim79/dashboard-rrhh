@@ -1,0 +1,95 @@
+// Presupuesto de RRHH (Oscar, 2026-12-21): pestaña PRESUPUESTO RRHH del sheet de RRHH.
+// Columnas: TIPO (FIJO / PROPUESTA / INVERSION) · RUBRO · CONCEPTO · CARGO A (RRHH, COMERCIAL, FINANZAS…) ·
+// MONTO MENSUAL · MONTO ANUAL O UNICO · NOTA. Se detecta por encabezados, como las demás pestañas.
+//
+// Privacidad (el sitio es público): las filas del rubro PERSONAL / PLANILLA (sueldos del equipo de RRHH, que
+// son pocas personas identificables por su puesto) se publican SOLO como un total por tipo y por área que paga,
+// nunca fila por fila. La columna NOTA no se publica (puede traer nombres). Filas sin monto no se publican.
+
+export const REQ_PRESUPUESTO = [['TIPO'], ['RUBRO'], ['CONCEPTO'], ['MONTO']];
+
+const TIPOS = [
+  { re: /^FIJ/, tipo: 'fijo' },
+  { re: /^PROP/, tipo: 'propuesta' },
+  { re: /^(INV|UNIC|PAGO UNICO)/, tipo: 'inversion' },
+];
+
+// "Q5,000.00", "5000", 5000 → 5000; vacío o texto → null
+export function monto(v) {
+  if (v == null || v === '') return null;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  const s = String(v).replace(/[Qq\s,]/g, '').replace(/^GTQ/i, '');
+  if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
+  return Number(s);
+}
+
+function cargoDe(v, norm) {
+  const n = norm(v);
+  if (!n || n.includes('RRHH') || n.includes('RECURSOS HUMANOS') || n === 'RH') return 'RRHH';
+  if (n.includes('COMERCIAL')) return 'Comercial';
+  if (n.includes('FINANZ')) return 'Finanzas';
+  return String(v).trim().toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+}
+
+const esPersonal = (rubroN) => rubroN.startsWith('PERSONAL') || /\b(PLANILLA|SALARIOS?|SUELDOS?)\b/.test(rubroN);
+const redondear = (x) => (x == null ? null : Math.round(x * 100) / 100);
+
+/**
+ * @param hoja resultado de detectar(wb, REQ_PRESUPUESTO): { nombre, filas, headers }
+ * @returns { json, avisos } — json es null si no hay hoja o no queda ninguna fila con monto.
+ */
+export function leerPresupuesto({ hoja, norm, colIdx }) {
+  const avisos = [];
+  if (!hoja) return { json: null, avisos };
+  const h = hoja.headers;
+  const c = {
+    tipo: colIdx(h, 'TIPO'),
+    rubro: colIdx(h, 'RUBRO'),
+    concepto: colIdx(h, 'CONCEPTO'),
+    cargo: [colIdx(h, 'CARGO'), colIdx(h, 'PAGA'), colIdx(h, 'AREA')].find((i) => i >= 0) ?? -1,
+    mensual: colIdx(h, 'MONTO', 'MENSUAL'),
+    anual: [colIdx(h, 'MONTO', 'ANUAL'), colIdx(h, 'MONTO', 'UNICO')].find((i) => i >= 0) ?? -1,
+  };
+  if (c.mensual < 0 && c.anual < 0) c.anual = colIdx(h, 'MONTO');
+
+  const lineas = [];
+  const personal = new Map(); // `${tipo}|${cargo}` → { mensual, anual }
+  let sinMonto = 0, sinTipo = 0;
+  let rubroActual = null;
+  for (const f of hoja.filas) {
+    const tipoN = norm(f[c.tipo]);
+    const t = TIPOS.find((x) => x.re.test(tipoN));
+    // el rubro puede venir solo en la primera fila de su grupo (celdas combinadas o en blanco debajo)
+    const rubro = f[c.rubro] != null && String(f[c.rubro]).trim() ? String(f[c.rubro]).trim() : rubroActual;
+    rubroActual = rubro;
+    const concepto = f[c.concepto] != null ? String(f[c.concepto]).trim() : '';
+    if (!concepto && !rubro) continue;
+    if (/^(SUB)?TOTAL\b/.test(norm(concepto)) || /^(SUB)?TOTAL\b/.test(norm(rubro))) continue; // filas de total que arme RRHH
+    if (!t) { sinTipo++; continue; }
+    const m = c.mensual >= 0 ? monto(f[c.mensual]) : null;
+    const a = c.anual >= 0 ? monto(f[c.anual]) : null;
+    if (m == null && a == null) { sinMonto++; continue; }
+    const cargo = c.cargo >= 0 ? cargoDe(f[c.cargo], norm) : 'RRHH';
+    // inversión = pago único: manda la columna anual/única; si solo hay mensual, ese es el pago
+    const mensual = t.tipo === 'inversion' ? null : (m ?? a / 12);
+    const anual = t.tipo === 'inversion' ? (a ?? m) : (a ?? m * 12);
+    if (esPersonal(norm(rubro))) {
+      const k = `${t.tipo}|${cargo}`;
+      const acc = personal.get(k) ?? { tipo: t.tipo, cargo, mensual: 0, anual: 0, n: 0 };
+      acc.mensual += mensual ?? 0; acc.anual += anual; acc.n++;
+      personal.set(k, acc);
+      continue;
+    }
+    // "sueldo" es término vetado en la salida (anti-fugas de datos individuales); en un presupuesto es un rubro
+    const limpio = (s) => s.replace(/\bsueldos\b/gi, 'salarios').replace(/\bsueldo\b/gi, 'salario');
+    lineas.push({ tipo: t.tipo, rubro: limpio(rubro ?? 'Otros'), concepto: limpio(concepto || rubro), cargo, mensual: redondear(mensual), anual: redondear(anual) });
+  }
+  for (const p of personal.values()) {
+    lineas.unshift({ tipo: p.tipo, rubro: 'Personal de RRHH', concepto: 'Planilla del equipo (salarios, prestaciones y cuotas patronales)',
+      cargo: p.cargo, mensual: p.tipo === 'inversion' ? null : redondear(p.mensual), anual: redondear(p.anual), agrupado: true });
+  }
+  if (sinTipo) avisos.push({ tipo: 'aviso', n: sinTipo, mensaje: `${sinTipo} filas de la pestaña de presupuesto no dicen si son FIJO, PROPUESTA o INVERSION; no se publican.` });
+  if (sinMonto) avisos.push({ tipo: 'info', n: sinMonto, mensaje: `${sinMonto} rubros de la pestaña de presupuesto todavía no tienen monto; no se publican hasta que lo tengan.` });
+  if (!lineas.length) return { json: null, avisos };
+  return { json: { pestana: hoja.nombre, lineas }, avisos };
+}

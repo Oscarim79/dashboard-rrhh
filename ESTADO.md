@@ -1,5 +1,20 @@
 # Estado del proyecto — Dashboard RRHH
 
+## 🟡 HECHO 2026-12-21 (falta que RRHH llene la pestaña): presupuesto de RRHH en la página Propuesta (Oscar)
+
+- **Evaluación de costo e impacto de la propuesta** (documento privado, NO está en el sitio):
+  https://claude.ai/artifact/3hP8kNNC3mJ9cSSzvDYnJa — costo Q297,015/año (Comercial Q205,200: 2 comodines extra +
+  bono capacitadores sin prestaciones; RRHH Q91,815: traslado Q75/día, TalentCards US$225/mes, 17 h/mes de operación
+  según 8.5 plazas cerradas/mes en 2026). Ahorro Q0.9–2.3 M/año, se paga con 4 salidas evitadas. Metas con
+  referencias externas (BLS EE. UU. 46%, Sueldos.com Guatemala 22% operativo, Fountain, Yoobic).
+- **Presupuesto en el sitio:** nueva pestaña opcional **PRESUPUESTO RRHH** del sheet (TIPO FIJO/PROPUESTA/INVERSION ·
+  RUBRO · CONCEPTO · CARGO A · MONTO MENSUAL · MONTO ANUAL O UNICO · NOTA). `scripts/lib/presupuesto.mjs` →
+  `public/data/presupuesto.json` → sección "Presupuesto de RRHH" al final de Propuesta (oculta mientras no haya montos).
+  Plantilla: `node scripts/generar_plantilla_presupuesto.mjs "plantillas/PRESUPUESTO RRHH.xlsx"` (xlsx gitignoreado),
+  se importa al sheet como pestaña nueva. Probado con un libro de prueba; el sheet real aún no tiene la pestaña.
+- **PENDIENTE (Oscar):** importar la plantilla al sheet y llenar los montos; decidir si la planilla de RRHH la carga
+  Finanzas (CARGO A = FINANZAS → se muestra aparte y no suma al presupuesto de RRHH).
+
 ## ✅ HECHO 2026-12-21: faltaba noviembre en Rotación y el sitio no se actualizaba cada hora (Oscar)
 
 - **Causa de los datos faltantes:** en la pestaña INDICADOR ROTACION noviembre está escrito **"NOVIEMBRFE"** (2024, 2025

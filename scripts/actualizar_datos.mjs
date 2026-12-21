@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import XLSX from 'xlsx';
 import { calcularEstabilidad, contarPermanencia, contarPersonalEstable, UMBRAL_ESTABLE_ANIOS, GRUPOS_PUESTO } from './lib/estabilidad.mjs';
 import { columnasTiendas, contarTiendas, unirRegistro } from './lib/tiendas.mjs';
+import { REQ_PRESUPUESTO, leerPresupuesto } from './lib/presupuesto.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const norm = (s) => String(s ?? '')
@@ -1072,6 +1073,23 @@ let estabilidadJson = null;
   }
 }
 
+// ── PRESUPUESTO DE RRHH (Oscar, 2026-12-21): pestaña PRESUPUESTO RRHH, opcional ───
+// Costos fijos del departamento, lo que suma la propuesta y las inversiones únicas, para la página Propuesta.
+// La planilla del equipo de RRHH sale solo como total (ver scripts/lib/presupuesto.mjs).
+let presupuestoJson = null;
+{
+  const { json, avisos } = leerPresupuesto({ hoja: detectar(wb, REQ_PRESUPUESTO), norm, colIdx });
+  calidad.push(...avisos);
+  if (json) {
+    // la verificación anti-fugas de esta pestaña corre más abajo, junto a la general
+    presupuestoJson = { generado: hoy.toISOString(), ...json };
+    const suma = (t) => json.lineas.filter((l) => l.tipo === t).reduce((s, l) => s + (l.anual ?? 0), 0);
+    console.log(`Presupuesto: pestaña "${json.pestana}" → ${json.lineas.length} líneas · fijo Q${Math.round(suma('fijo'))} · propuesta Q${Math.round(suma('propuesta'))} · inversión Q${Math.round(suma('inversion'))} al año`);
+  } else {
+    calidad.push({ tipo: 'info', mensaje: 'No hay pestaña de PRESUPUESTO RRHH (o no tiene montos); la página Propuesta no muestra el presupuesto.' });
+  }
+}
+
 // ── TIENDAS POR MARCA (Oscar, 2026-10-12): pestaña de tiendas del sheet de RRHH ───
 // Para el Resumen: tiendas activas por marca (y por tipo), contadas de la pestaña TIENDAS (detectada arriba, en
 // REGISTRO DE TIENDAS; solo conteos). Si la pestaña no aparece, se cuenta desde config/tiendas.json y se avisa.
@@ -1144,6 +1162,17 @@ const tiendasJson = {
     departamento: t.departamento ?? null, municipio: t.municipio ?? null, lat: t.lat ?? null, lon: t.lon ?? null, observacion: t.observacion ?? null })),
   conteo: conteoTiendas, // tiendas activas por marca para el Resumen (pestaña de tiendas del sheet, o este registro si no está)
 };
+// Presupuesto: si trae algo que parece personal no se aborta todo el tablero, solo no se publica esa pestaña.
+if (presupuestoJson) {
+  const fugas = [];
+  buscarFugas(presupuestoJson, 'presupuesto', fugas);
+  if (fugas.length) {
+    calidad.push({ tipo: 'error', mensaje: `La pestaña de presupuesto trae algo que parece dato personal (${fugas[0]}); no se publicó el presupuesto.` });
+    console.log(`Presupuesto: NO se publica (anti-fugas): ${fugas.join(' · ')}`);
+    presupuestoJson = null;
+  }
+}
+metaJson.presupuesto = !!presupuestoJson;
 const hallazgos = [];
 buscarFugas(tiendasJson, 'tiendas', hallazgos);
 buscarFugas(vacantesJson, 'vacantes', hallazgos);
@@ -1168,6 +1197,7 @@ writeFileSync(path.join(outDir, 'integracion.json'), JSON.stringify(integracionJ
 writeFileSync(path.join(outDir, 'estabilidad.json'), JSON.stringify(estabilidadJson ?? { generado: hoy.toISOString(), alcances: null }));
 writeFileSync(path.join(outDir, 'meta.json'), JSON.stringify(metaJson, null, 2));
 writeFileSync(path.join(outDir, 'tiendas.json'), JSON.stringify(tiendasJson));
+writeFileSync(path.join(outDir, 'presupuesto.json'), JSON.stringify(presupuestoJson ?? { generado: hoy.toISOString(), lineas: null }));
 if (calidad.length) {
   console.log('\nAvisos de calidad (van a meta.json; no se muestran en el sitio):');
   for (const a of calidad) console.log(`  ${a.tipo === 'error' || a.tipo === 'atraso' ? '✖' : '•'} ${a.mensaje}`);
