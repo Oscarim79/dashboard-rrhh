@@ -1208,7 +1208,8 @@ if (presupuestoJson) {
   const fugas = [];
   buscarFugas(presupuestoJson, 'presupuesto', fugas);
   if (fugas.length) {
-    calidad.push({ tipo: 'error', mensaje: `La pestaña de presupuesto trae algo que parece dato personal (${fugas[0]}); no se publicó el presupuesto.` });
+    calidad.push({ tipo: 'error', mensaje: 'La pestaña de presupuesto trae una palabra o un número que el filtro de privacidad no deja publicar (el detalle está en el log del pipeline); no se publicó el presupuesto.' });
+    // Sin citar el texto: el aviso va a meta.json, y citarlo haría que el anti-fugas general abortara todo el tablero.
     console.log(`Presupuesto: NO se publica (anti-fugas): ${fugas.join(' · ')}`);
     presupuestoJson = null;
   }

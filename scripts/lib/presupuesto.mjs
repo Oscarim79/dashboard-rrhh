@@ -132,7 +132,9 @@ export function leerPresupuesto({ hoja, norm, colIdx }) {
       continue;
     }
     // "sueldo" es término vetado en la salida (anti-fugas de datos individuales); en un presupuesto es un rubro
-    const limpio = (s) => s.replace(/\bsueldos\b/gi, 'salarios').replace(/\bsueldo\b/gi, 'salario');
+    // Igual "correo" (p. ej. "Licencias (correo, almacenamiento…)"): es un servicio, no el correo de una persona.
+    const limpio = (s) => s.replace(/\bsueldos\b/gi, 'salarios').replace(/\bsueldo\b/gi, 'salario')
+      .replace(/\b(correos?|e-?mails?)( electr[oó]nicos?)?\b/gi, 'cuentas de trabajo');
     lineas.push({ tipo: t.tipo, rubro: limpio(rubro ?? 'Otros'), concepto: limpio(concepto || rubro), cargo, mensual: redondear(mensual), anual: redondear(anual) });
   }
   for (const p of personal.values()) {
