@@ -9,17 +9,22 @@
 // Los controles usan las ventas del modelo original: A=275000, B=160000.
 import { costoSalida, PARAMS_DEFECTO } from '../public/js/modelo.js';
 
-const EXCEL = { ...PARAMS_DEFECTO, salarioNuevo: 6500, salarioVendedor: 6500, salarioJefe: 6500, salarioCoord: 4000, mesesServicio: 12 };
+// Los gastos de reclutamiento (publicidad, kit, polígrafo, viáticos) se fijan aquí con los montos acordados: en el
+// sitio vienen de la pestaña PRESUPUESTO RRHH (Oscar, 2026-12-21) y pueden cambiar sin que el cálculo esté mal.
+const RECLUTAMIENTO = { pautaRedesMes: 5000, volanteoBimestre: 5000, radioBimestre: 2000, internetMes: 5000,
+  kit: 450, poligrafo: 3000, viaticos: 1500, contratacionesMes: 10 };
+const VIGENTE = { ...PARAMS_DEFECTO, ...RECLUTAMIENTO };
+const EXCEL = { ...VIGENTE, salarioNuevo: 6500, salarioVendedor: 6500, salarioJefe: 6500, salarioCoord: 4000, mesesServicio: 12 };
 
 const CONTROLES = [
   { nombre: 'Excel · Renuncia Tienda A (ventas 275k)', ventas: 275000, escenario: 'renuncia', p: EXCEL, esperado: 72262 },
   { nombre: 'Excel · Renuncia Tienda B (ventas 160k)', ventas: 160000, escenario: 'renuncia', p: EXCEL, esperado: 55012 },
   { nombre: 'Excel · Despido Tienda A (ventas 275k)', ventas: 275000, escenario: 'despido', p: EXCEL, esperado: 76762 },
   { nombre: 'Excel · Despido Tienda B (ventas 160k)', ventas: 160000, escenario: 'despido', p: EXCEL, esperado: 59512 },
-  { nombre: 'Vigente · Renuncia Tienda A (ventas 275k)', ventas: 275000, escenario: 'renuncia', p: PARAMS_DEFECTO, esperado: 71294 },
-  { nombre: 'Vigente · Renuncia Tienda B (ventas 160k)', ventas: 160000, escenario: 'renuncia', p: PARAMS_DEFECTO, esperado: 54044 },
-  { nombre: 'Vigente · Despido Tienda A (ventas 275k)', ventas: 275000, escenario: 'despido', p: PARAMS_DEFECTO, esperado: 75794 },
-  { nombre: 'Vigente · Despido Tienda B (ventas 160k)', ventas: 160000, escenario: 'despido', p: PARAMS_DEFECTO, esperado: 58544 },
+  { nombre: 'Vigente · Renuncia Tienda A (ventas 275k)', ventas: 275000, escenario: 'renuncia', p: VIGENTE, esperado: 71294 },
+  { nombre: 'Vigente · Renuncia Tienda B (ventas 160k)', ventas: 160000, escenario: 'renuncia', p: VIGENTE, esperado: 54044 },
+  { nombre: 'Vigente · Despido Tienda A (ventas 275k)', ventas: 275000, escenario: 'despido', p: VIGENTE, esperado: 75794 },
+  { nombre: 'Vigente · Despido Tienda B (ventas 160k)', ventas: 160000, escenario: 'despido', p: VIGENTE, esperado: 58544 },
 ];
 
 let fallos = 0;

@@ -1,5 +1,6 @@
 // Utilidades compartidas: carga de datos, formato es-GT y pie de página.
 export { fmtQ, fmtPct } from './modelo.js';
+import { aplicarGastosDelSheet } from './modelo.js';
 
 // cache: 'no-cache' obliga al navegador a preguntar si hay versión nueva
 // (con ETag la respuesta es baratísima) — así los datos nunca se ven viejos.
@@ -9,6 +10,7 @@ export async function cargarDatos() {
     fetch('data/rotacion.json', { cache: 'no-cache' }).then((r) => r.json()),
     fetch('data/meta.json', { cache: 'no-cache' }).then((r) => r.json()),
   ]);
+  aplicarGastosDelSheet(meta); // gastos de publicidad del modelo de costo, desde la pestaña PRESUPUESTO RRHH
   return { vacantes, rotacion, meta };
 }
 

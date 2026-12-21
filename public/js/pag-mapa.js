@@ -8,7 +8,7 @@
 import { pintarPie, marcarNavActiva, fmtNum, salidasDe, vacantesDe, pintarSelectorDepto, pintarSelectorPeriodo,
   dimsSalidas, etiquetaPeriodo, aniosYMeses, aplicarDesglose, fmtYm, fmtYmCorto, COLOR_SUPERVISOR,
   vacantesEnPeriodo, agregarVacantes, diasCalibrados, MARCAS as MARCAS_GLOBAL, MARCAS_OCULTAS, MARCAS_SIN_COSTO, marcaActual, guardarMarca } from './comun.js';
-import { costoMezcla, VENTAS_TIPO, PARAMS_DEFECTO, fmtQ } from './modelo.js';
+import { costoMezcla, VENTAS_TIPO, PARAMS_DEFECTO, fmtQ, aplicarGastosDelSheet } from './modelo.js';
 
 marcarNavActiva();
 const [salidasTodo, meta, mapa, registro, vacantesTodo] = await Promise.all([
@@ -18,6 +18,7 @@ const [salidasTodo, meta, mapa, registro, vacantesTodo] = await Promise.all([
   fetch('data/tiendas.json', { cache: 'no-cache' }).then((r) => r.json()),
   fetch('data/vacantes.json', { cache: 'no-cache' }).then((r) => r.json()),
 ]);
+aplicarGastosDelSheet(meta); // gastos de publicidad del modelo de costo, desde la pestaña PRESUPUESTO RRHH
 const vacantes = vacantesDe(vacantesTodo, 'comercial');
 
 // El mapa es de tiendas: siempre usa el área Comercial, sin importar el selector General/Comercial.

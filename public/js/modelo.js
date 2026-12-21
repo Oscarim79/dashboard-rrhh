@@ -44,6 +44,28 @@ export const PARAMS_DEFECTO = {
   mesesServicio: 12,       // antigüedad del despedido, en meses (la indemnización es proporcional)
 };
 
+// Gastos de reclutamiento desde la pestaña PRESUPUESTO RRHH del sheet (Oscar, 2026-12-21). El pipeline publica en
+// meta.json → modeloCosto el gasto DEL MES de cada uno (lo que dice la pestaña) y cada página lo aplica al cargar:
+// pauta e internet tal cual; volanteo y radio ×2 (el modelo los pide por bimestre); kit, polígrafo y viáticos
+// ÷ contrataciones del mes (el modelo los cobra por contratado; el polígrafo es para todos desde 2026-12-21).
+// Los valores de PARAMS_DEFECTO quedan de respaldo si la pestaña no trae el dato (y de ancla del validador).
+const GASTOS_DEL_SHEET = {
+  pautaMes: ['pautaRedesMes', (x) => x],
+  volanteoMes: ['volanteoBimestre', (x) => x * 2],
+  radioMes: ['radioBimestre', (x) => x * 2],
+  internetMes: ['internetMes', (x) => x],
+  kitMes: ['kit', (x, p) => x / p.contratacionesMes],
+  poligrafoMes: ['poligrafo', (x, p) => x / p.contratacionesMes],
+  viaticosMes: ['viaticos', (x, p) => x / p.contratacionesMes],
+};
+export function aplicarGastosDelSheet(meta, p = PARAMS_DEFECTO) {
+  const g = meta?.modeloCosto;
+  if (!g) return;
+  for (const [k, [param, conv]] of Object.entries(GASTOS_DEL_SHEET)) {
+    if (typeof g[k] === 'number' && Number.isFinite(g[k]) && g[k] >= 0) p[param] = Math.round(conv(g[k], p) * 100) / 100;
+  }
+}
+
 // Venta mensual representativa por tipo (punto medio de los rangos de Oscar,
 // confirmado 2026-08-31): AA >1M · A 500k-1M · B 300-500k · C <300k. Editables en el Simulador.
 export const VENTAS_TIPO = { AA: 1200000, A: 750000, B: 400000, C: 200000 };

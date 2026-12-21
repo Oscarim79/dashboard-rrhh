@@ -69,9 +69,9 @@ const CONTROLES = [
   { f: 'sobrecarga' },
   { grupo: 'Reclutamiento y contratación',
     nota: 'Estos son gastos reales y fijos de la empresa: se muestran como referencia y no se pueden mover.' },
-  { k: 'kit', eti: 'Kit de ingreso', fijo: true, fmt: fq },
-  { k: 'poligrafo', eti: 'Polígrafo', fijo: true, fmt: fq },
-  { k: 'viaticos', eti: 'Viáticos', fijo: true, fmt: fq },
+  { k: 'kit', eti: 'Kit de ingreso (por contratado)', fijo: true, fmt: fq },
+  { k: 'poligrafo', eti: 'Polígrafo (todos los contratados)', fijo: true, fmt: fq },
+  { k: 'viaticos', eti: 'Viáticos (por contratado)', fijo: true, fmt: fq },
   { f: 'directos' },
   { k: 'pautaRedesMes', eti: 'Pauta en redes (Q/mes)', fijo: true, fmt: fq },
   { k: 'volanteoBimestre', eti: 'Volanteo y roll-ups (Q/bimestre)', fijo: true, fmt: fq },
@@ -118,7 +118,7 @@ const FORMULAS = {
   sobrecarga: (p) =>
     `<b>Sobrecarga del equipo</b>: se suman tal cual → ${fq(p.overtime)} + ${fq(p.retrabajo)} = <b>${fq(p.overtime + p.retrabajo)}</b>`,
   directos: (p) =>
-    `<b>Gastos de contratación</b> (fijos): se suman tal cual → kit ${fq(p.kit)} + polígrafo ${fq(p.poligrafo)} + viáticos ${fq(p.viaticos)} = <b>${fq(p.kit + p.poligrafo + p.viaticos)}</b>`,
+    `<b>Gastos de contratación</b> (fijos, por cada contratado; todos pasan polígrafo): se suman tal cual → kit ${fq(p.kit)} + polígrafo ${fq(p.poligrafo)} + viáticos ${fq(p.viaticos)} = <b>${fq(p.kit + p.poligrafo + p.viaticos)}</b>`,
   atraccion: (p, v, r) =>
     `<b>Publicidad por contratación</b> = (pauta + volanteo÷2 + radio÷2 + internet) ÷ contrataciones del mes<br>` +
     `= (${fq(p.pautaRedesMes)} + ${fq(p.volanteoBimestre / 2)} + ${fq(p.radioBimestre / 2)} + ${fq(p.internetMes)}) ÷ ${p.contratacionesMes} = <b>${fq(r.atraccion)}</b><br>` +

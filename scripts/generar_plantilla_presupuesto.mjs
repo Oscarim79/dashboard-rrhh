@@ -9,24 +9,27 @@ const P = (r, c, cargo, m = null, a = null, nota = '') => ['PROPUESTA', r, c, ca
 const I = (r, c, cargo, a = null, nota = '') => ['INVERSION', r, c, cargo, null, a, nota];
 
 const filas = [
-  F('Personal de RRHH', 'Salario del jefe de RRHH', 'RRHH', null, null, 'Un renglón por puesto. En el sitio sale SOLO el total del rubro, nunca cada salario. Si la planilla la carga Finanzas, poner FINANZAS en CARGO A.'),
-  F('Personal de RRHH', 'Salario de la coordinadora de RRHH'),
-  F('Personal de RRHH', 'Salario de la asistente de RRHH'),
+  F('Personal de RRHH', 'Salario base del jefe de RRHH', 'RRHH', null, null, 'Un renglón por puesto. En el sitio sale SOLO el total del rubro, nunca cada salario. Si la planilla la carga Finanzas, poner FINANZAS en CARGO A.'),
+  F('Personal de RRHH', 'Salario base de la coordinadora de RRHH'),
+  F('Personal de RRHH', 'Salario base de la asistente de RRHH'),
+  F('Personal de RRHH', 'Variables del jefe de RRHH (bono extra)', 'RRHH', null, null, 'No afecta aguinaldo, Bono 14 ni indemnización. Si cambia cada mes, poner el promedio.'),
+  F('Personal de RRHH', 'Variables de la coordinadora de RRHH (bono extra)'),
+  F('Personal de RRHH', 'Variables de la asistente de RRHH (bono extra)'),
   F('Personal de RRHH', 'Bonificación incentivo', 'RRHH', null, null, 'Q250 al mes por persona'),
-  F('Personal de RRHH', 'Aguinaldo y Bono 14', 'RRHH', null, null, '2 salarios al año por persona (÷ 12 si se pone mensual)'),
-  F('Personal de RRHH', 'Vacaciones e indemnización (provisión)', 'RRHH', null, null, 'Indemnización ≈ 8.33% del salario'),
-  F('Personal de RRHH', 'Cuotas patronales IGSS, IRTRA e INTECAP', 'RRHH', null, null, '12.67% del salario'),
+  F('Personal de RRHH', 'Aguinaldo y Bono 14', 'RRHH', null, null, 'Solo sobre el salario base: 2 salarios base al año por persona (÷ 12 si se pone mensual)'),
+  F('Personal de RRHH', 'Vacaciones e indemnización (provisión)', 'RRHH', null, null, 'Solo sobre el salario base: indemnización ≈ 8.33%'),
+  F('Personal de RRHH', 'Cuotas patronales IGSS, IRTRA e INTECAP', 'RRHH', null, null, '12.67%; confirmar con Finanzas si se calcula también sobre las variables'),
   F('Personal de RRHH', 'Viáticos, combustible y teléfono del equipo'),
-  F('Reclutamiento y selección', 'Pauta en redes sociales', 'RRHH', 5000, null, 'Modelo de costo del tablero'),
-  F('Reclutamiento y selección', 'Volanteo', 'RRHH', 2500, null, 'Q5,000 cada dos meses'),
-  F('Reclutamiento y selección', 'Radio', 'RRHH', 1000, null, 'Q2,000 cada dos meses'),
-  F('Reclutamiento y selección', 'Internet', 'RRHH', 5000, null, 'Modelo de costo del tablero'),
+  F('Reclutamiento y selección', 'Pauta en redes sociales', 'RRHH', 5000, null, 'También lo usa el modelo de costo del tablero'),
+  F('Reclutamiento y selección', 'Volanteo', 'RRHH', 2500, null, 'Q5,000 cada dos meses. También lo usa el modelo de costo del tablero'),
+  F('Reclutamiento y selección', 'Radio', 'RRHH', 1000, null, 'Q2,000 cada dos meses. También lo usa el modelo de costo del tablero'),
+  F('Reclutamiento y selección', 'Internet', 'RRHH', 5000, null, 'También lo usa el modelo de costo del tablero'),
   F('Reclutamiento y selección', 'Portales de empleo'),
   F('Reclutamiento y selección', 'Pruebas psicométricas'),
-  F('Reclutamiento y selección', 'Polígrafo', 'RRHH', null, null, 'Q3,000 por contratado que lo requiera (modelo de costo)'),
+  F('Reclutamiento y selección', 'Polígrafo', 'RRHH', 30000, null, 'Todos los contratados pasan polígrafo (desde dic. 2026): Q3,000 × 10 contrataciones al mes. También lo usa el modelo de costo del tablero (÷ contrataciones = costo por contratado)'),
   F('Reclutamiento y selección', 'Exámenes médicos de ingreso'),
-  F('Reclutamiento y selección', 'Kit de ingreso (uniforme, gafete)', 'RRHH', null, null, 'Q450 por contratado (modelo de costo)'),
-  F('Reclutamiento y selección', 'Viáticos de reclutamiento', 'RRHH', null, null, 'Q1,500 por contratación (modelo de costo)'),
+  F('Reclutamiento y selección', 'Kit de ingreso (uniforme, gafete)', 'RRHH', 4500, null, 'Q450 × 10 contrataciones al mes. También lo usa el modelo de costo del tablero (÷ contrataciones = costo por contratado)'),
+  F('Reclutamiento y selección', 'Viáticos de reclutamiento', 'RRHH', 15000, null, 'Q1,500 × 10 contrataciones al mes. También lo usa el modelo de costo del tablero (÷ contrataciones = costo por contratado)'),
   F('Inducción y capacitación', 'Capacitaciones externas e INTECAP'),
   F('Inducción y capacitación', 'Materiales de capacitación'),
   F('Inducción y capacitación', 'Capacitaciones obligatorias (SSO, VIH)'),
@@ -61,7 +64,7 @@ console.log('plantilla:', salida, filas.length, 'filas');
 
 if (prueba) {
   // montos ficticios para el personal, para probar que se agrupen en un total
-  const conMontos = filas.map((f) => (f[1] === 'Personal de RRHH' && f[2].startsWith('Salario') ? [...f.slice(0, 4), 9999, null, f[6]] : f));
+  const conMontos = filas.map((f) => (f[1] === 'Personal de RRHH' && /^(Salario|Variables)/.test(f[2]) ? [...f.slice(0, 4), 9999, null, f[6]] : f));
   conMontos.push(['FIJO', '', 'Licencias extra de sueldo', 'Finanzas', 100, null, '']);
   conMontos.push(['', 'Otros', 'fila sin tipo', 'RRHH', 50, null, '']);
   conMontos.push(['TOTAL', '', 'TOTAL', '', 99999, null, '']);

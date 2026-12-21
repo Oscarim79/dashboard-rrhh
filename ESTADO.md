@@ -1,5 +1,24 @@
 # Estado del proyecto — Dashboard RRHH
 
+## ✅ HECHO 2026-12-21 (sin publicar aún): el modelo de costo toma los gastos de reclutamiento de la pestaña PRESUPUESTO RRHH (Oscar)
+
+- Oscar pidió que, al cambiar una cifra en el presupuesto, cambie también en el modelo de costo. Ahora **pauta,
+  volanteo, radio, internet, kit de ingreso, polígrafo y viáticos de reclutamiento** se editan solo en la pestaña
+  PRESUPUESTO RRHH (filas FIJO, monto del mes): en la siguiente actualización cambian el Simulador, el costo del Resumen
+  y el del Mapa. Kit, polígrafo y viáticos se escriben como gasto del mes y el tablero los divide entre 10 contrataciones
+  para tener el costo por contratado. Si una fila queda sin monto, se usa el valor de siempre.
+- **No conectados a propósito:** salarios del jefe y la coordinadora de RRHH (privacidad: sueldos de personas
+  identificables en un sitio público). Si cambian, se ajustan a mano en public/js/modelo.js.
+- **Polígrafo para todos los contratados** (Oscar, 2026-12-21). El modelo ya lo cobraba en cada contratación (Q3,000),
+  así que el costo no cambia; se actualizaron la nota de la plantilla y las etiquetas del Simulador.
+- **PENDIENTE (Oscar):** en la pestaña del sheet, poner monto del mes a Kit (Q450 × contrataciones), Polígrafo
+  (Q3,000 × contrataciones) y Viáticos de reclutamiento (Q1,500 × contrataciones), y cambiar la nota del polígrafo
+  ("que lo requiera" → todos). Hoy están vacías y el modelo usa los valores del código.
+- Probado: pipeline real (hoy la pestaña solo trae pauta, volanteo, radio e internet, con los mismos montos de siempre),
+  la plantilla (los viáticos del equipo de RRHH no se confunden con los de reclutamiento) y en el navegador con
+  polígrafo Q36,000/mes y kit Q5,000/mes a mano → Q3,600 y Q500 por contratado en Simulador y Mapa, sin errores.
+  Validador: los 8 controles cuadran. Detalle técnico en CLAUDE.md ("Gastos de reclutamiento desde el sheet").
+
 ## 🟡 HECHO 2026-12-21 (falta que RRHH llene la pestaña): presupuesto de RRHH en la página Propuesta (Oscar)
 
 - **Evaluación de costo e impacto de la propuesta** (documento privado, NO está en el sitio):
@@ -11,7 +30,7 @@
   RUBRO · CONCEPTO · CARGO A · MONTO MENSUAL · MONTO ANUAL O UNICO · NOTA). `scripts/lib/presupuesto.mjs` →
   `public/data/presupuesto.json` → sección "Presupuesto de RRHH" al final de Propuesta (oculta mientras no haya montos).
   Plantilla: `node scripts/generar_plantilla_presupuesto.mjs "plantillas/PRESUPUESTO RRHH.xlsx"` (xlsx gitignoreado),
-  se importa al sheet como pestaña nueva. Probado con un libro de prueba; el sheet real aún no tiene la pestaña.
+  se importa al sheet como pestaña nueva. **Ya está en el sheet real** (2026-12-21: 12 líneas con monto, 24 rubros vacíos).
 - **PENDIENTE (Oscar):** importar la plantilla al sheet y llenar los montos; decidir si la planilla de RRHH la carga
   Finanzas (CARGO A = FINANZAS → se muestra aparte y no suma al presupuesto de RRHH).
 

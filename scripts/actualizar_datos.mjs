@@ -11,6 +11,7 @@ import XLSX from 'xlsx';
 import { calcularEstabilidad, contarPermanencia, contarPersonalEstable, UMBRAL_ESTABLE_ANIOS, GRUPOS_PUESTO } from './lib/estabilidad.mjs';
 import { columnasTiendas, contarTiendas, unirRegistro } from './lib/tiendas.mjs';
 import { REQ_PRESUPUESTO, leerPresupuesto } from './lib/presupuesto.mjs';
+import { PARAMS_DEFECTO, aplicarGastosDelSheet } from '../public/js/modelo.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const norm = (s) => String(s ?? '')
@@ -1078,8 +1079,23 @@ let estabilidadJson = null;
 // La planilla del equipo de RRHH sale solo como total (ver scripts/lib/presupuesto.mjs).
 let presupuestoJson = null;
 {
-  const { json, avisos } = leerPresupuesto({ hoja: detectar(wb, REQ_PRESUPUESTO), norm, colIdx });
+  const { json, avisos, modelo } = leerPresupuesto({ hoja: detectar(wb, REQ_PRESUPUESTO), norm, colIdx });
   calidad.push(...avisos);
+  // Gastos de reclutamiento del modelo de costo (publicidad, kit, polígrafo, viáticos) salen de esta pestaña (Oscar,
+  // 2026-12-21). Van en meta.json (que cargan todas las páginas que costean), aunque el presupuesto en sí no se publique.
+  // Lo que la pestaña no traiga se queda con el valor de public/js/modelo.js.
+  metaJson.modeloCosto = modelo;
+  {
+    const p = { ...PARAMS_DEFECTO };
+    aplicarGastosDelSheet(metaJson, p);
+    const fq = (x) => `Q${(Math.round(x * 100) / 100).toLocaleString('en-US')}`;
+    const ETI = { pautaRedesMes: 'pauta /mes', volanteoBimestre: 'volanteo /bim', radioBimestre: 'radio /bim', internetMes: 'internet /mes',
+      kit: 'kit /contratado', poligrafo: 'polígrafo /contratado', viaticos: 'viáticos /contratado' };
+    console.log('Modelo de costo (reclutamiento): ' + Object.entries(ETI).map(([k, e]) => p[k] === PARAMS_DEFECTO[k]
+      ? `${e} ${fq(p[k])}`
+      : `${e} ${fq(p[k])} (el código decía ${fq(PARAMS_DEFECTO[k])})`).join(' · ') +
+      ` · de la pestaña: ${Object.keys(modelo).length ? Object.keys(modelo).join(', ') : 'nada'}`);
+  }
   if (json) {
     // la verificación anti-fugas de esta pestaña corre más abajo, junto a la general
     presupuestoJson = { generado: hoy.toISOString(), ...json };

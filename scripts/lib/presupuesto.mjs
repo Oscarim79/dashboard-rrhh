@@ -31,16 +31,34 @@ function cargoDe(v, norm) {
   return String(v).trim().toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 }
 
+// Gastos de reclutamiento que también usa el modelo de costo del tablero (Oscar, 2026-12-21: "conéctalo al sheet").
+// Solo filas FIJO de la pestaña, fuera del rubro de personal; se suman si hay varias. Se publican como gasto del mes
+// (lo que trae la pestaña) y el sitio los convierte a lo que pide el modelo (public/js/modelo.js → aplicarGastosDelSheet):
+// volanteo y radio por bimestre (×2); kit, polígrafo y viáticos por contratado (÷ contrataciones del mes).
+// Los salarios del equipo de RRHH (jefe, coordinadora) NO se conectan: publicarlos expondría el sueldo de personas
+// identificables; el modelo sigue con los valores de su código.
+const GASTOS_MODELO = [
+  { re: /\bPAUTA\b/, clave: 'pautaMes' },
+  { re: /\bVOLANTE/, clave: 'volanteoMes' },
+  { re: /\bRADIO\b/, clave: 'radioMes' },
+  { re: /^INTERNET\b/, clave: 'internetMes' },
+  { re: /\bKIT\b/, clave: 'kitMes' },
+  { re: /\bPOLIGRAF/, clave: 'poligrafoMes' },
+  { re: /\bVIATICO/, clave: 'viaticosMes', rubro: /RECLUT/ }, // los viáticos del equipo van en el rubro de personal
+];
+
 const esPersonal = (rubroN) => rubroN.startsWith('PERSONAL') || /\b(PLANILLA|SALARIOS?|SUELDOS?)\b/.test(rubroN);
 const redondear = (x) => (x == null ? null : Math.round(x * 100) / 100);
 
 /**
  * @param hoja resultado de detectar(wb, REQ_PRESUPUESTO): { nombre, filas, headers }
- * @returns { json, avisos } — json es null si no hay hoja o no queda ninguna fila con monto.
+ * @returns { json, avisos, modelo } — json es null si no hay hoja o no queda ninguna fila con monto;
+ *   modelo = gasto del mes por clave de GASTOS_MODELO, solo las que la pestaña traiga con monto (puede venir vacío).
  */
 export function leerPresupuesto({ hoja, norm, colIdx }) {
   const avisos = [];
-  if (!hoja) return { json: null, avisos };
+  const modelo = {};
+  if (!hoja) return { json: null, avisos, modelo };
   const h = hoja.headers;
   const c = {
     tipo: colIdx(h, 'TIPO'),
@@ -73,6 +91,10 @@ export function leerPresupuesto({ hoja, norm, colIdx }) {
     // inversión = pago único: manda la columna anual/única; si solo hay mensual, ese es el pago
     const mensual = t.tipo === 'inversion' ? null : (m ?? a / 12);
     const anual = t.tipo === 'inversion' ? (a ?? m) : (a ?? m * 12);
+    if (t.tipo === 'fijo' && mensual != null && !esPersonal(norm(rubro))) {
+      const g = GASTOS_MODELO.find((x) => x.re.test(norm(concepto)) && (!x.rubro || x.rubro.test(norm(rubro))));
+      if (g) modelo[g.clave] = redondear((modelo[g.clave] ?? 0) + mensual);
+    }
     if (esPersonal(norm(rubro))) {
       const k = `${t.tipo}|${cargo}`;
       const acc = personal.get(k) ?? { tipo: t.tipo, cargo, mensual: 0, anual: 0, n: 0 };
@@ -85,11 +107,11 @@ export function leerPresupuesto({ hoja, norm, colIdx }) {
     lineas.push({ tipo: t.tipo, rubro: limpio(rubro ?? 'Otros'), concepto: limpio(concepto || rubro), cargo, mensual: redondear(mensual), anual: redondear(anual) });
   }
   for (const p of personal.values()) {
-    lineas.unshift({ tipo: p.tipo, rubro: 'Personal de RRHH', concepto: 'Planilla del equipo (salarios, prestaciones y cuotas patronales)',
+    lineas.unshift({ tipo: p.tipo, rubro: 'Personal de RRHH', concepto: 'Planilla del equipo (salario base, variables, prestaciones y cuotas patronales)',
       cargo: p.cargo, mensual: p.tipo === 'inversion' ? null : redondear(p.mensual), anual: redondear(p.anual), agrupado: true });
   }
   if (sinTipo) avisos.push({ tipo: 'aviso', n: sinTipo, mensaje: `${sinTipo} filas de la pestaña de presupuesto no dicen si son FIJO, PROPUESTA o INVERSION; no se publican.` });
   if (sinMonto) avisos.push({ tipo: 'info', n: sinMonto, mensaje: `${sinMonto} rubros de la pestaña de presupuesto todavía no tienen monto; no se publican hasta que lo tengan.` });
-  if (!lineas.length) return { json: null, avisos };
-  return { json: { pestana: hoja.nombre, lineas }, avisos };
+  if (!lineas.length) return { json: null, avisos, modelo };
+  return { json: { pestana: hoja.nombre, lineas }, avisos, modelo };
 }

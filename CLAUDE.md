@@ -141,6 +141,18 @@ renuncia A Q72,262 · B Q55,012 · despido A Q76,762 · B Q59,512 —
 (kit, polígrafo, viáticos, pauta, volanteo, radio, internet, contrataciones/mes, jefe de RRHH)
 son **fijos**: en el Simulador se muestran sin slider. Controles vigentes con los valores por
 defecto: renuncia A Q71,294 · B Q54,044 · despido A Q75,794 · B Q58,544 (también en el validador).
+**Gastos de reclutamiento desde el sheet (Oscar, 2026-12-21, "conéctalo al sheet"):** pauta, volanteo, radio,
+internet, kit, polígrafo y viáticos de reclutamiento salen de las filas FIJO de la pestaña PRESUPUESTO RRHH (por
+concepto: PAUTA / VOLANTE / RADIO / INTERNET / KIT / POLIGRAF / VIATICO solo en un rubro de RECLUT; nunca el rubro de
+personal). `leerPresupuesto` publica el **gasto del mes** de cada uno en `meta.json → modeloCosto` (`pautaMes`,
+`volanteoMes`… `viaticosMes`; se publica aunque el presupuesto no pase el anti-fugas) y `aplicarGastosDelSheet`
+(modelo.js) lo convierte y aplica a `PARAMS_DEFECTO` al cargar (en `cargarDatos` de comun.js y en pag-mapa.js):
+volanteo y radio ×2 (por bimestre); kit, polígrafo y viáticos ÷ `contratacionesMes` (10) = costo por contratado.
+Lo que la pestaña no traiga se queda con el valor del código. El validador fija esos montos en los acordados para que
+los controles no dependan del sheet. El log del pipeline dice qué valores usó. **Los salarios del jefe y la
+coordinadora de RRHH NO se conectan** (expondría el sueldo de personas identificables; la planilla solo sale como total).
+**Polígrafo para todos (Oscar, 2026-12-21):** todos los contratados pasan polígrafo (antes "el que lo requiera"); el
+modelo ya lo cobraba en cada contratación, así que el costo no cambió; en la pestaña va como Q3,000 × contrataciones del mes.
 La "coordinadora de RRHH" del modelo es el **comodín** que RRHH manda a la tienda a cubrir la
 plaza (fila "Apoyo Coordinadora RRHH" del Excel); por eso está junto al jefe de tienda en
 "Cobertura interna" y se multiplica por la fracción de vacantes en que sí va.
