@@ -68,6 +68,56 @@ export function aplicarGastosDelSheet(meta, p = PARAMS_DEFECTO) {
   }
 }
 
+// Explicación de dónde salen los gastos de reclutamiento del modelo (Oscar, 2026-12-21: "que todo quede súper claro").
+// Una sola fuente para Resumen, Mapa, Simulador y Propuesta. mc = meta.json → modeloCosto. Devuelve HTML (solo cifras y
+// nombres de marca: el pipeline no publica texto libre del sheet). largo = true añade el desglose y el costo por contratado.
+const MESES_CORTOS = ['ene.', 'feb.', 'mar.', 'abr.', 'may.', 'jun.', 'jul.', 'ago.', 'sep.', 'oct.', 'nov.', 'dic.'];
+const mesCorto = (ym) => `${MESES_CORTOS[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
+const fmtN = (n) => new Intl.NumberFormat('es-GT', { maximumFractionDigits: 1 }).format(n);
+export function explicarReclutamiento(mc, { largo = false, p = PARAMS_DEFECTO } = {}) {
+  if (!mc) return '';
+  const per = mc.contratacionesPeriodo;
+  const real = mc.contratacionesReal != null && per
+    ? `${fmtN(mc.contratacionesReal)} al mes (${fmtN(per.altas)} contrataciones reales de ${mesCorto(per.desde)} a ${mesCorto(per.hasta)}, registro de altas de RRHH)`
+    : null;
+  const tiendas = mc.tiendasNuevas?.length
+    ? (() => {
+      const n = mc.tiendasNuevas.reduce((t, x) => t + x.n, 0);
+      const det = mc.tiendasNuevas.map((x) => `${fmtN(x.n)} ${x.marca}`).join(' y ');
+      return `${fmtN(n)} ${n === 1 ? 'tienda nueva' : 'tiendas nuevas'}${mc.tiendasNuevas.length > 1 || mc.tiendasNuevas[0].marca !== 'otras' ? ` (${det})` : ''}`;
+    })()
+    : null;
+  const supuesto = mc.crecimientoPct != null || tiendas
+    ? `un <b>crecimiento de ${mc.crecimientoPct != null ? `${fmtN(mc.crecimientoPct)}%` : 'la empresa'}${tiendas ? ` con ${tiendas}` : ''}</b>`
+    : null;
+  let txt;
+  if (mc.contratacionesFuente === 'presupuesto') {
+    const anual = (mc.contratacionesApertura ?? 0) + (mc.contratacionesReposicion ?? 0);
+    const hayDesglose = mc.contratacionesApertura != null || mc.contratacionesReposicion != null;
+    let porQue = '';
+    if (real && hayDesglose) {
+      const extraMes = anual / 12;
+      const partes = [mc.contratacionesApertura != null ? `≈${fmtN(mc.contratacionesApertura)} para abrirlas` : '',
+        mc.contratacionesReposicion != null ? `≈${fmtN(mc.contratacionesReposicion)} para reponer a quienes se vayan de ellas` : ''].filter(Boolean).join(' y ');
+      const suma = mc.contratacionesReal + extraMes;
+      porQue = `: el promedio real fue ${real}, y ${tiendas ? 'las tiendas nuevas' : 'el crecimiento'} ${tiendas ? 'suman' : 'suma'} ≈${fmtN(anual)} contrataciones en el año (${partes}), unas ${fmtN(extraMes)} más al mes` +
+        (Math.abs(suma - mc.contratacionesMes) >= 0.05 ? `; ${fmtN(mc.contratacionesReal)} + ${fmtN(extraMes)} = ${fmtN(suma)}, redondeado a ${fmtN(mc.contratacionesMes)}.` : '.');
+    } else if (real) {
+      const extra = mc.contratacionesMes - mc.contratacionesReal;
+      porQue = `: el promedio real fue ${real}${extra > 0 ? `, más unas ${fmtN(extra)} al mes por ${tiendas ? 'las tiendas nuevas' : 'el crecimiento'}` : ''}.`;
+    } else porQue = '.';
+    txt = `Los gastos de reclutamiento son los del presupuesto de RRHH${supuesto ? `, que supone ${supuesto}` : ''}. ` +
+      `Para que el presupuesto tenga sentido, todo lo que depende de cuánta gente se contrata se calculó para <b>${fmtN(mc.contratacionesMes)} contrataciones al mes</b>${porQue}`;
+  } else if (real) {
+    txt = `Los gastos de reclutamiento son los del presupuesto de RRHH, repartidos entre <b>${real.replace(' al mes', ' contrataciones al mes')}</b>.${supuesto ? ` El presupuesto supone ${supuesto}.` : ''}`;
+  } else return '';
+  if (largo) {
+    const c = fmtN(p.contratacionesMes);
+    txt += ` Por eso cada contratado cuesta <b>polígrafo ${fmtQ(p.poligrafo)}</b> (lo pasan todos), <b>kit ${fmtQ(p.kit)}</b> y <b>viáticos ${fmtQ(p.viaticos)}</b> (gasto del mes ÷ ${c}); la publicidad y el tiempo del jefe de RRHH también se reparten entre ${c}.`;
+  }
+  return txt;
+}
+
 // Venta mensual representativa por tipo (punto medio de los rangos de Oscar,
 // confirmado 2026-08-31): AA >1M · A 500k-1M · B 300-500k · C <300k. Editables en el Simulador.
 export const VENTAS_TIPO = { AA: 1200000, A: 750000, B: 400000, C: 200000 };

@@ -1079,7 +1079,7 @@ let estabilidadJson = null;
 // La planilla del equipo de RRHH sale solo como total (ver scripts/lib/presupuesto.mjs).
 let presupuestoJson = null;
 {
-  const { json, avisos, modelo } = leerPresupuesto({ hoja: detectar(wb, REQ_PRESUPUESTO), norm, colIdx });
+  const { json, avisos, modelo, supuestos } = leerPresupuesto({ hoja: detectar(wb, REQ_PRESUPUESTO), norm, colIdx });
   calidad.push(...avisos);
   // Gastos de reclutamiento del modelo de costo (publicidad, kit, polígrafo, viáticos) salen de esta pestaña (Oscar,
   // 2026-12-21). Van en meta.json (que cargan todas las páginas que costean), aunque el presupuesto en sí no se publique.
@@ -1095,10 +1095,18 @@ let presupuestoJson = null;
       const altas = meses.reduce((t, m) => t + m.altas, 0);
       const prom = Math.round((altas / meses.length) * 10) / 10;
       if (prom > 0) {
-        modelo.contratacionesMes = prom;
+        modelo.contratacionesReal = prom;
         modelo.contratacionesPeriodo = { desde: meses[0].ym, hasta: meses.at(-1).ym, meses: meses.length, altas };
       }
     }
+    // Supuestos del presupuesto (Oscar, 2026-12-21: crecimiento de 20% con 10 tiendas nuevas → 20 contrataciones al
+    // mes). Si la pestaña trae "Contrataciones al mes (presupuesto)", ese es el divisor: los montos del presupuesto
+    // se dividen entre las contrataciones que se presupuestaron, no entre las del año pasado.
+    Object.assign(modelo, supuestos);
+    modelo.contratacionesMes = supuestos.contrataciones ?? modelo.contratacionesReal;
+    modelo.contratacionesFuente = supuestos.contrataciones != null ? 'presupuesto' : modelo.contratacionesReal != null ? 'real' : null;
+    if (modelo.contratacionesMes == null) { delete modelo.contratacionesMes; delete modelo.contratacionesFuente; }
+    console.log(`Supuestos del presupuesto: ${JSON.stringify(supuestos)}`);
     if (modelo.contratacionesMes == null) calidad.push({ tipo: 'aviso', mensaje: 'No hay suficientes meses de ALTAS para el promedio de contrataciones; el modelo de costo usa el valor fijo del código.' });
   }
   {
@@ -1111,7 +1119,7 @@ let presupuestoJson = null;
     console.log('Modelo de costo (reclutamiento): ' + Object.entries(ETI).map(([k, e]) => p[k] === PARAMS_DEFECTO[k]
       ? `${e} ${fmt(k, p[k])}`
       : `${e} ${fmt(k, p[k])} (el código decía ${fmt(k, PARAMS_DEFECTO[k])})`).join(' · ') +
-      ` · del sheet: ${Object.keys(modelo).filter((k) => k !== 'contratacionesPeriodo').join(', ') || 'nada'}`);
+      ` · del sheet: ${Object.keys(modelo).filter((k) => !['contratacionesPeriodo', 'contratacionesFuente', 'tiendasNuevas'].includes(k)).join(', ') || 'nada'}`);
   }
   if (json) {
     // la verificación anti-fugas de esta pestaña corre más abajo, junto a la general

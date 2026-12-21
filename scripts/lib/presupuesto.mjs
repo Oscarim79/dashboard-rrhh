@@ -12,7 +12,30 @@ const TIPOS = [
   { re: /^FIJ/, tipo: 'fijo' },
   { re: /^PROP/, tipo: 'propuesta' },
   { re: /^(INV|UNIC|PAGO UNICO)/, tipo: 'inversion' },
+  { re: /^SUPUEST/, tipo: 'supuesto' }, // supuestos del presupuesto (Oscar, 2026-12-21): no son gasto, no salen como línea
 ];
+
+// Filas SUPUESTO (Oscar, 2026-12-21: "que todo quede súper claro"): el número va en MONTO MENSUAL (o en la otra columna
+// de monto). Se reconocen por el CONCEPTO y solo se publican números y nombres de marca conocidos (nunca el texto libre):
+//   "Crecimiento de ingresos esperado (%)" → crecimientoPct (20, "20%" o 0.2)
+//   "Tiendas nuevas Americana" / "Tiendas nuevas Abi Q" → tiendasNuevas [{ marca, n }]
+//   "Contrataciones para abrir las tiendas nuevas (en el año)" → contratacionesApertura
+//   "Reposición en las tiendas nuevas (en el año)" → contratacionesReposicion
+//   "Contrataciones al mes (presupuesto)" → contrataciones (divisor del modelo de costo en vez del promedio real)
+function leerSupuesto(conceptoN, crudo, supuestos) {
+  const txt = String(crudo ?? '').trim();
+  const v = monto(txt.replace(/%$/, ''));
+  if (v == null) return false;
+  if (/CRECIMIENTO/.test(conceptoN)) supuestos.crecimientoPct = /%$/.test(txt) || v > 1 ? v : Math.round(v * 1000) / 10;
+  else if (/TIENDA/.test(conceptoN) && !/CONTRATAC|REPOSIC|ABRIR|APERTURA/.test(conceptoN)) {
+    const marca = /\bABI/.test(conceptoN) ? 'Abi Q' : /AMERICANA|A2K/.test(conceptoN) ? 'Americana' : /FRIOTEC/.test(conceptoN) ? 'Friotec' : 'otras';
+    (supuestos.tiendasNuevas ??= []).push({ marca, n: v });
+  } else if (/ABRIR|APERTURA/.test(conceptoN)) supuestos.contratacionesApertura = v;
+  else if (/REPOSIC/.test(conceptoN)) supuestos.contratacionesReposicion = v;
+  else if (/CONTRATAC/.test(conceptoN)) supuestos.contrataciones = v;
+  else return false;
+  return true;
+}
 
 // "Q5,000.00", "5000", 5000 → 5000; vacío o texto → null
 export function monto(v) {
@@ -52,13 +75,14 @@ const redondear = (x) => (x == null ? null : Math.round(x * 100) / 100);
 
 /**
  * @param hoja resultado de detectar(wb, REQ_PRESUPUESTO): { nombre, filas, headers }
- * @returns { json, avisos, modelo } — json es null si no hay hoja o no queda ninguna fila con monto;
+ * @returns { json, avisos, modelo, supuestos } — json es null si no hay hoja o no queda ninguna fila con monto;
  *   modelo = gasto del mes por clave de GASTOS_MODELO, solo las que la pestaña traiga con monto (puede venir vacío).
  */
 export function leerPresupuesto({ hoja, norm, colIdx }) {
   const avisos = [];
   const modelo = {};
-  if (!hoja) return { json: null, avisos, modelo };
+  const supuestos = {};
+  if (!hoja) return { json: null, avisos, modelo, supuestos };
   const h = hoja.headers;
   const c = {
     tipo: colIdx(h, 'TIPO'),
@@ -72,7 +96,7 @@ export function leerPresupuesto({ hoja, norm, colIdx }) {
 
   const lineas = [];
   const personal = new Map(); // `${tipo}|${cargo}` → { mensual, anual }
-  let sinMonto = 0, sinTipo = 0;
+  let sinMonto = 0, sinTipo = 0, supuestoRaro = 0;
   let rubroActual = null;
   for (const f of hoja.filas) {
     const tipoN = norm(f[c.tipo]);
@@ -84,6 +108,11 @@ export function leerPresupuesto({ hoja, norm, colIdx }) {
     if (!concepto && !rubro) continue;
     if (/^(SUB)?TOTAL\b/.test(norm(concepto)) || /^(SUB)?TOTAL\b/.test(norm(rubro))) continue; // filas de total que arme RRHH
     if (!t) { sinTipo++; continue; }
+    if (t.tipo === 'supuesto') {
+      const crudo = [c.mensual, c.anual].filter((i) => i >= 0).map((i) => f[i]).find((x) => x != null && String(x).trim() !== '');
+      if (crudo != null && !leerSupuesto(norm(concepto), crudo, supuestos)) supuestoRaro++;
+      continue;
+    }
     const m = c.mensual >= 0 ? monto(f[c.mensual]) : null;
     const a = c.anual >= 0 ? monto(f[c.anual]) : null;
     if (m == null && a == null) { sinMonto++; continue; }
@@ -111,7 +140,8 @@ export function leerPresupuesto({ hoja, norm, colIdx }) {
       cargo: p.cargo, mensual: p.tipo === 'inversion' ? null : redondear(p.mensual), anual: redondear(p.anual), agrupado: true });
   }
   if (sinTipo) avisos.push({ tipo: 'aviso', n: sinTipo, mensaje: `${sinTipo} filas de la pestaña de presupuesto no dicen si son FIJO, PROPUESTA o INVERSION; no se publican.` });
+  if (supuestoRaro) avisos.push({ tipo: 'aviso', n: supuestoRaro, mensaje: `${supuestoRaro} filas SUPUESTO de la pestaña de presupuesto no se reconocieron (el concepto debe hablar de crecimiento, tiendas nuevas o contrataciones, y el valor ser un número); no se usan.` });
   if (sinMonto) avisos.push({ tipo: 'info', n: sinMonto, mensaje: `${sinMonto} rubros de la pestaña de presupuesto todavía no tienen monto; no se publican hasta que lo tengan.` });
-  if (!lineas.length) return { json: null, avisos, modelo };
-  return { json: { pestana: hoja.nombre, lineas }, avisos, modelo };
+  if (!lineas.length) return { json: null, avisos, modelo, supuestos };
+  return { json: { pestana: hoja.nombre, lineas }, avisos, modelo, supuestos };
 }

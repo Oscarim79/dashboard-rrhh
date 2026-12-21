@@ -5,6 +5,7 @@
 // Costos e inversión: solo en la sección "Presupuesto de RRHH" (Oscar, 2026-12-21), que sale de la pestaña
 // PRESUPUESTO RRHH del sheet (presupuesto.json); la planilla del equipo de RRHH va solo como total.
 import { DATOS } from './propuesta-datos.js';
+import { PARAMS_DEFECTO, aplicarGastosDelSheet, explicarReclutamiento } from './modelo.js';
 import { fmtNum, salidasDe, aplicarDesglose, SIN_DETALLE, marcarNavActiva, MES_LARGO,
   pintarSelectorPeriodo, dimsSalidas, etiquetaPeriodo, aniosYMeses } from './comun.js';
 
@@ -20,6 +21,7 @@ if (solo === 'capacitador') document.body.classList.add('solo-capacitador');
 // ── datos vivos del tablero ───────────────────────────────────────────────────
 const carga = (f) => fetch(`data/${f}`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 const [salidasTodo, rotacion, meta] = await Promise.all([carga('salidas.json'), carga('rotacion.json'), carga('meta.json')]);
+aplicarGastosDelSheet(meta); // gastos de reclutamiento del modelo de costo (para explicar el presupuesto por contratado)
 // La propuesta es del Comercial completo: no aplica el filtro global de marca.
 const salidas = salidasTodo ? { ...salidasTodo, ...(salidasTodo.porDepartamento?.comercial ?? {}) } : null;
 const DOC = DATOS.documento;
@@ -156,7 +158,7 @@ try {
     const areasTxt = (ls) => porArea(ls).map(([a, v]) => `${Q(v)} ${esc(a)}`).join(' · ');
 
     q('ppto-lead').innerHTML = fijo.length && prop.length
-      ? `RRHH cuesta hoy <b>${Q(fijoR)} al año</b>; con la propuesta su presupuesto sube a <b>${Q(fijoR + propR)}</b>. ${otras(prop).length ? `Además, la propuesta le cuesta ${porArea(prop).map(([a, v]) => `${Q(v)} a ${esc(a)}`).join(' y ')} al año.` : ''}`
+      ? `El presupuesto fijo de RRHH es de <b>${Q(fijoR)} al año</b>; con la propuesta sube a <b>${Q(fijoR + propR)}</b>. ${otras(prop).length ? `Además, la propuesta le cuesta ${porArea(prop).map(([a, v]) => `${Q(v)} a ${esc(a)}`).join(' y ')} al año.` : ''}`
       : 'Costos del departamento y de la propuesta, por rubro y por área que los paga.';
 
     const kpis = [];
@@ -164,14 +166,29 @@ try {
     if (prop.length) kpis.push(`<div class="kpi"><div class="kpi-valor">${Q(suma(prop))}</div><div class="kpi-eti">al año suma la propuesta</div><div class="kpi-nota">${[propR ? `${Q(propR)} RRHH` : '', areasTxt(prop)].filter(Boolean).join(' · ')}</div></div>`);
     if (inv.length) kpis.push(`<div class="kpi"><div class="kpi-valor">${Q(suma(inv))}</div><div class="kpi-eti">inversión de una sola vez</div>${invR !== suma(inv) ? `<div class="kpi-nota">${[invR ? `${Q(invR)} RRHH` : '', areasTxt(inv)].filter(Boolean).join(' · ')}</div>` : ''}</div>`);
     q('ppto-kpis').innerHTML = kpis.join('');
+    // Supuestos del presupuesto (Oscar, 2026-12-21): crecimiento, tiendas nuevas y contrataciones al mes, bien a la vista
+    const mc = meta?.modeloCosto;
+    const expl = explicarReclutamiento(mc, { largo: true });
+    q('ppto-supuestos').innerHTML = expl
+      ? `<h3>Supuestos de este presupuesto</h3><p>${expl}</p>
+         <p class="pie">Los montos de reclutamiento de la tabla son gasto del mes: polígrafo, kit y viáticos = ${PARAMS_DEFECTO.contratacionesMes.toLocaleString('es-GT')} contrataciones × su costo por contratado. Los mismos montos alimentan el costo de cada salida del Resumen, el Mapa y el Simulador.</p>`
+      : '';
+    q('ppto-supuestos').hidden = !expl;
 
+    // polígrafo, kit y viáticos: cuánto sale por contratado (monto del mes ÷ contrataciones del presupuesto)
+    const UNIT = [[/POL[IÍ]GRAF/i, 'poligrafo'], [/\bKIT\b/i, 'kit'], [/VI[AÁ]TICO/i, 'viaticos', /RECLUT/i]];
+    const porContratado = (l) => {
+      if (l.tipo !== 'fijo' || l.mensual == null || mc?.contratacionesMes == null) return '';
+      const u = UNIT.find(([re, , rub]) => re.test(l.concepto) && (!rub || rub.test(l.rubro)));
+      return u ? `<div class="ppto-unidad">${Q(PARAMS_DEFECTO[u[1]])} por contratado × ${mc.contratacionesMes.toLocaleString('es-GT')} al mes${u[1] === 'poligrafo' ? ' (lo pasan todos)' : ''}</div>` : '';
+    };
     const tabla = (titulo, ls, unico) => {
       if (!ls.length) return '';
       const rubros = [...new Set(ls.map((l) => l.rubro))];
       const filas = rubros.map((r) => {
         const del = ls.filter((l) => l.rubro === r);
         return `<tr class="rubro"><td colspan="${unico ? 3 : 4}">${esc(r)}</td></tr>` + del.map((l) => `
-          <tr class="concepto${l.cargo === 'RRHH' ? '' : ' otra'}"><td>${esc(l.concepto)}</td>
+          <tr class="concepto${l.cargo === 'RRHH' ? '' : ' otra'}"><td>${esc(l.concepto)}${porContratado(l)}</td>
           <td>${l.cargo === 'RRHH' ? 'RRHH' : `<span class="cargo-otra">${esc(l.cargo)}</span>`}</td>
           ${unico ? '' : `<td class="n col-mes">${l.mensual != null ? Q(l.mensual) : '—'}</td>`}
           <td class="n">${Q(l.anual)}</td></tr>`).join('');

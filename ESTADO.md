@@ -1,5 +1,26 @@
 # Estado del proyecto — Dashboard RRHH
 
+## 🟡 HECHO 2026-12-21 (datos ya en el sheet; falta publicar el código): presupuesto con crecimiento de 20% y 10 tiendas nuevas
+
+- Oscar: el presupuesto supone **crecimiento de 20% con 10 tiendas nuevas (9 Americana, 1 Abi Q)** y quiere que eso
+  quede súper claro en el sheet y en el tablero, con cuántas contrataciones se usan y en base a qué.
+- Cálculo acordado: **20 contrataciones al mes** = 16.6 reales (199 de dic. 2025 a nov. 2026, pestaña ALTAS) + tiendas
+  nuevas ≈44 en el año (≈32 para abrirlas: 3.3 personas por tienda Americana × 9 + 2.2 en Abi Q; ≈12 de reposición:
+  0.75 contrataciones por puesto al año × medio año) ÷ 12 = 3.7 → 20.3, redondeado a 20. Montos del mes: **polígrafo
+  Q60,000 (todos), kit Q9,000, viáticos Q30,000** (= 20 × Q3,000 / Q450 / Q1,500).
+- Tablero: filas TIPO **SUPUESTO** en la pestaña → el modelo divide entre las 20 contrataciones del presupuesto y las
+  cuatro páginas muestran la misma explicación (Resumen, Mapa, Simulador, Propuesta con tarjeta "Supuestos de este
+  presupuesto" y "Q por contratado × 20" en polígrafo/kit/viáticos). La Propuesta ya no dice "RRHH cuesta hoy" sino
+  "El presupuesto fijo de RRHH es de…".
+- Probado con una copia del sheet con esas filas (XLSX_LOCAL): las 4 páginas sin errores; con el sheet real (aún sin
+  filas SUPUESTO) el tablero sigue con el promedio real 16.6. Validador: 8 controles cuadran.
+- **Sheet cargado por Claude (2026-12-21, sesión de Oscar en el navegador):** filas 46–51 TIPO SUPUESTO (20%, 9, 1, 32,
+  12, 20 con sus notas en NOTA) y filas 19/21/22 polígrafo/kit/viáticos = 60,000 / 9,000 / 30,000 con notas nuevas.
+  `npm run actualizar` lo lee: contratacionesMes 20 (fuente 'presupuesto'), Q3,000 / Q450 / Q1,500 por contratado,
+  anti-fugas limpio. **PENDIENTE:** commit + push del código (sin él, el sitio en vivo divide Q60,000 entre 16.6).
+- **Seguridad (avisado a Oscar 2026-12-21):** el sheet de RRHH se puede editar con solo tener el enlace, sin cuenta.
+  Recomendado: enlace en "Lector" y editores por correo. El pipeline solo descarga, no se rompe. Lo cambia Oscar.
+
 ## ✅ HECHO Y PUBLICADO 2026-12-21: contrataciones al mes = promedio real de altas, toda la empresa (Oscar)
 
 - El modelo dividía la publicidad, el tiempo del jefe de RRHH y el gasto mensual de kit/polígrafo/viáticos entre

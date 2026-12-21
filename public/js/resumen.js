@@ -2,7 +2,7 @@
 // por tipo con barra de composición, y hallazgos generados de los datos.
 // Todo se pinta con pintar(depto, periodo) y se redibuja al cambiar los selectores
 // General / Comercial y de período (pedidos del CEO, 2026-09-07).
-import { costoSalida, PARAMS_DEFECTO, VENTAS_TIPO, ORDEN_TIPOS, fmtQ } from './modelo.js';
+import { costoSalida, PARAMS_DEFECTO, VENTAS_TIPO, ORDEN_TIPOS, fmtQ, explicarReclutamiento } from './modelo.js';
 import { columnasPareadas, leyenda, anchoDe } from './graficas.js';
 import { cargarDatos, pintarPie, marcarNavActiva, fmtNum, fmtFecha, diasCalibrados,
   pintarSelectorDepto, vacantesDe, salidasDe, etiquetaDepto, notaAlcance,
@@ -11,6 +11,12 @@ import { cargarDatos, pintarPie, marcarNavActiva, fmtNum, fmtFecha, diasCalibrad
 
 marcarNavActiva();
 const datos = await cargarDatos();
+// De dónde salen los gastos de reclutamiento del costo por salida (presupuesto de RRHH y su supuesto de crecimiento)
+{
+  const nota = explicarReclutamiento(datos.meta.modeloCosto, { largo: true });
+  const el = document.getElementById('nota-reclutamiento');
+  if (nota && el) { el.innerHTML = nota + ' Detalle en el <a href="./simulador.html">Simulador</a>.'; el.hidden = false; }
+}
 const salidasTodo = await fetch('data/salidas.json', { cache: 'no-cache' })
   .then((r) => (r.ok ? r.json() : null)).catch(() => null);
 // equipo activo de hoy (BASE DE DATOS GENERAL, solo conteos); si falta, la sección no se muestra
@@ -476,6 +482,7 @@ function pintar(depto, periodo) {
           perdidas, curva de aprendizaje, tiempo de jefatura y RRHH, publicidad y finiquito/indemnización — con los días de vacante
           reales. Sus valores de control se verifican en cada publicación. Las salidas de oficinas, CEDI y regiones se costean con el
           mismo modelo pero sin ventas perdidas.</li>
+        ${explicarReclutamiento(meta.modeloCosto) ? `<li><b>Gastos de reclutamiento</b> (publicidad, polígrafo, kit, viáticos): pestaña de presupuesto del archivo de RRHH. ${explicarReclutamiento(meta.modeloCosto, { largo: true })}</li>` : ''}
         <li><b>Actualización</b>: automática cada hora, de 6:00 a 20:00 (Guatemala), y en cada publicación. Antes de publicar corre una
           verificación anti-fugas: si detecta un dato personal, no publica nada.</li>
       </ul>

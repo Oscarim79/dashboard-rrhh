@@ -8,7 +8,7 @@
 import { pintarPie, marcarNavActiva, fmtNum, salidasDe, vacantesDe, pintarSelectorDepto, pintarSelectorPeriodo,
   dimsSalidas, etiquetaPeriodo, aniosYMeses, aplicarDesglose, fmtYm, fmtYmCorto, COLOR_SUPERVISOR,
   vacantesEnPeriodo, agregarVacantes, diasCalibrados, MARCAS as MARCAS_GLOBAL, MARCAS_OCULTAS, MARCAS_SIN_COSTO, marcaActual, guardarMarca } from './comun.js';
-import { costoMezcla, VENTAS_TIPO, PARAMS_DEFECTO, fmtQ, aplicarGastosDelSheet } from './modelo.js';
+import { costoMezcla, VENTAS_TIPO, PARAMS_DEFECTO, fmtQ, aplicarGastosDelSheet, explicarReclutamiento } from './modelo.js';
 
 marcarNavActiva();
 const [salidasTodo, meta, mapa, registro, vacantesTodo] = await Promise.all([
@@ -309,7 +309,7 @@ function motivosHtml(motivos, total, titulo = 'Por qué se ha ido la gente') {
   const max = items[0][1];
   return `<h4>${titulo}</h4><div class="motivos">${items.map(([k, v]) => `<div class="mot"><span>${esc(nombreSub(k))}</span><i><b style="width:${Math.max(4, (v / max) * 100)}%"></b></i><em>${fmtNum(v)}<small>${pct(v, total)}%</small></em></div>`).join('')}</div>`;
 }
-const notaCosto = () => `<p class="pie">Costo estimado = salidas × costo por salida de su tipo, con el mismo modelo que el Resumen (días reales de vacante del período: ${Object.entries(diasPorTipo).map(([t, d]) => `${t} ${Math.round(d)} d`).join(' · ')}; mezcla renuncia/despido del período). Es una estimación para comparar, no un dato contable.${tiendas.some(sinCosto) ? ` Las tiendas ${MARCAS_SIN_COSTO.join(' y ')} no se costean todavía (falta su modelo de costo) y cuentan como Q0 en las sumas.` : ''}</p>`;
+const notaCosto = () => `<p class="pie">Costo estimado = salidas × costo por salida de su tipo, con el mismo modelo que el Resumen (días reales de vacante del período: ${Object.entries(diasPorTipo).map(([t, d]) => `${t} ${Math.round(d)} d`).join(' · ')}; mezcla renuncia/despido del período). Es una estimación para comparar, no un dato contable. ${explicarReclutamiento(meta.modeloCosto)}${tiendas.some(sinCosto) ? ` Las tiendas ${MARCAS_SIN_COSTO.join(' y ')} no se costean todavía (falta su modelo de costo) y cuentan como Q0 en las sumas.` : ''}</p>`;
 const kpisRD = (d, etiP) => `<div class="kpis kpis-panel">
     <div class="kpi"><div class="kpi-valor">${fmtNum(d.n)}</div><div class="kpi-eti">salidas · ${etiP}</div></div>
     <div class="kpi"><div class="kpi-valor">${fmtNum(d.renuncia)}</div><div class="kpi-eti">renuncias · ${fmtNum(d.despido)} despidos</div></div>

@@ -1,6 +1,6 @@
 // Página Simulador: todos los supuestos del modelo con sliders,
 // botón "usar datos reales" (calibración) y escenario "vacante a la mitad de días".
-import { costoSalida, PARAMS_DEFECTO, VENTAS_TIPO, ORDEN_TIPOS, fmtQ } from './modelo.js';
+import { costoSalida, PARAMS_DEFECTO, VENTAS_TIPO, ORDEN_TIPOS, fmtQ, explicarReclutamiento } from './modelo.js';
 import { cargarDatos, pintarPie, marcarNavActiva, fmtNum, pintarSelectorDepto, vacantesDe, notaAlcance,
   pintarSelectorPeriodo, vacantesEnPeriodo, agregarVacantes, etiquetaPeriodo, aniosYMeses, salidasDe, dimsSalidas } from './comun.js';
 
@@ -68,7 +68,7 @@ const CONTROLES = [
   { k: 'retrabajo', eti: 'Retrabajo por errores', min: 0, max: 3000, step: 100, fmt: fq },
   { f: 'sobrecarga' },
   { grupo: 'Reclutamiento y contratación',
-    nota: 'Estos son gastos reales y fijos de la empresa: se muestran como referencia y no se pueden mover.' },
+    nota: `Estos gastos son fijos: se muestran como referencia y no se pueden mover aquí. ${explicarReclutamiento(meta.modeloCosto, { largo: true })}` },
   { k: 'kit', eti: 'Kit de ingreso (por contratado)', fijo: true, fmt: fq },
   { k: 'poligrafo', eti: 'Polígrafo (todos los contratados)', fijo: true, fmt: fq },
   { k: 'viaticos', eti: 'Viáticos (por contratado)', fijo: true, fmt: fq },
@@ -77,7 +77,9 @@ const CONTROLES = [
   { k: 'volanteoBimestre', eti: 'Volanteo y roll-ups (Q/bimestre)', fijo: true, fmt: fq },
   { k: 'radioBimestre', eti: 'Radio (Q/bimestre)', fijo: true, fmt: fq },
   { k: 'internetMes', eti: 'Internet (Q/mes)', fijo: true, fmt: fq },
-  { k: 'contratacionesMes', eti: 'Contrataciones al mes (promedio real de los últimos 12 meses, toda la empresa)', fijo: true, fmt: (v) => fmtNum(v) },
+  { k: 'contratacionesMes', eti: meta.modeloCosto?.contratacionesFuente === 'presupuesto'
+    ? `Contrataciones al mes del presupuesto (${meta.modeloCosto.contratacionesReal != null ? `promedio real ${fmtNum(meta.modeloCosto.contratacionesReal)} + ` : ''}${meta.modeloCosto.tiendasNuevas?.length ? 'tiendas nuevas' : 'crecimiento'})`
+    : 'Contrataciones al mes (promedio real de los últimos 12 meses, toda la empresa)', fijo: true, fmt: (v) => fmtNum(v) },
   { f: 'atraccion' },
   { k: 'salarioJefeRRHH', eti: 'Salario del jefe de RRHH', fijo: true, fmt: fq },
   { k: 'pctJefeRRHH', eti: 'Tiempo del jefe de RRHH en reclutar', fijo: true, fmt: fp },

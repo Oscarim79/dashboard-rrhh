@@ -159,6 +159,18 @@ fijo en el sitio: el pipeline publica en `meta.json → modeloCosto.contratacion
 2026 = 199 altas → 16.6). Es el divisor de la publicidad, el tiempo del jefe de RRHH y el gasto mensual de kit,
 polígrafo y viáticos (por eso en la pestaña se escribe el gasto REAL del mes, no "× 10"). No usar el control de
 VACANTES como divisor: registra ~la mitad de las altas. El 10 del código queda de respaldo y en el validador.
+**Supuestos del presupuesto (Oscar, 2026-12-21: crecimiento de 20% con 10 tiendas nuevas, "que todo quede súper
+claro"):** filas con TIPO **SUPUESTO** en la pestaña PRESUPUESTO RRHH (no son gasto; el número va en MONTO MENSUAL; no
+salen como línea). `leerSupuesto` (presupuesto.mjs) reconoce por concepto: crecimiento (%), tiendas nuevas por marca,
+contrataciones para abrir y de reposición (en el año) y **"Contrataciones al mes (presupuesto)"**. Si esa última existe,
+es el divisor del modelo (`modeloCosto.contratacionesMes`, `contratacionesFuente: 'presupuesto'`) en vez del promedio
+real (`contratacionesReal`), porque los montos son de presupuesto y deben dividirse entre las contrataciones
+presupuestadas. Solo se publican números y marcas conocidas (meta.json corre el anti-fugas general: texto libre ahí
+abortaría todo). `explicarReclutamiento(mc, {largo})` (modelo.js) arma UNA explicación para Resumen (nota bajo "Cuánto
+cuesta UNA salida" y "De dónde salen los datos"), Mapa (nota de costo), Simulador (nota del grupo y etiqueta de
+contrataciones) y Propuesta (tarjeta "Supuestos de este presupuesto" + "Q por contratado × N" en polígrafo/kit/viáticos).
+Estimación de Oscar/Claude: 16.6 reales + (32 para abrir + 12 de reposición) ÷ 12 = 20.3 → 20 al mes; polígrafo
+Q60,000, kit Q9,000, viáticos Q30,000 al mes. Plantilla con esas filas y notas: `scripts/generar_plantilla_presupuesto.mjs`.
 La "coordinadora de RRHH" del modelo es el **comodín** que RRHH manda a la tienda a cubrir la
 plaza (fila "Apoyo Coordinadora RRHH" del Excel); por eso está junto al jefe de tienda en
 "Cobertura interna" y se multiplica por la fracción de vacantes en que sí va.

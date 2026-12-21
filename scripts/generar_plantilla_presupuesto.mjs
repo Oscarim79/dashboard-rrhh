@@ -7,8 +7,17 @@ const H = ['TIPO', 'RUBRO', 'CONCEPTO', 'CARGO A', 'MONTO MENSUAL', 'MONTO ANUAL
 const F = (r, c, cargo = 'RRHH', m = null, a = null, nota = '') => ['FIJO', r, c, cargo, m, a, nota];
 const P = (r, c, cargo, m = null, a = null, nota = '') => ['PROPUESTA', r, c, cargo, m, a, nota];
 const I = (r, c, cargo, a = null, nota = '') => ['INVERSION', r, c, cargo, null, a, nota];
+// Supuestos del presupuesto (Oscar, 2026-12-21): no son gasto; el número va en MONTO MENSUAL. Ver scripts/lib/presupuesto.mjs.
+const S = (c, v, nota) => ['SUPUESTO', 'Supuestos del presupuesto', c, '', v, null, nota];
+const R = 'Presupuesto con 20 contrataciones al mes (ver SUPUESTOS arriba)';
 
 const filas = [
+  S('Crecimiento de ingresos esperado (%)', 20, 'Meta de crecimiento para el año del presupuesto. Todo el presupuesto se armó bajo este supuesto.'),
+  S('Tiendas nuevas Americana', 9, 'Tiendas que abren en el año (parte del crecimiento).'),
+  S('Tiendas nuevas Abi Q', 1, 'Tiendas que abren en el año (parte del crecimiento).'),
+  S('Contrataciones para abrir las tiendas nuevas (en el año)', 32, 'Personal por tienda según el personal activo de hoy: ≈3.3 en Americana (2.4 asesores + 1 jefe) × 9 = 30, y ≈2.2 en Abi Q × 1 = 2.'),
+  S('Reposición en las tiendas nuevas (en el año)', 12, 'Hoy se contrata ≈0.75 personas por puesto al año para reponer a quienes se van; las tiendas abren repartidas en el año (≈ medio año): 32 × 0.75 × 0.5 ≈ 12.'),
+  S('Contrataciones al mes (presupuesto)', 20, 'Base de todo lo que depende de cuánta gente se contrata. 16.6 al mes reales (199 de dic. 2025 a nov. 2026, pestaña ALTAS) + (32 + 12) ÷ 12 = 3.7 → 20.3, redondeado a 20. El tablero divide entre este número el polígrafo, kit, viáticos, la publicidad y el tiempo del jefe de RRHH.'),
   F('Personal de RRHH', 'Salario base del jefe de RRHH', 'RRHH', null, null, 'Un renglón por puesto. En el sitio sale SOLO el total del rubro, nunca cada salario. Si la planilla la carga Finanzas, poner FINANZAS en CARGO A.'),
   F('Personal de RRHH', 'Salario base de la coordinadora de RRHH'),
   F('Personal de RRHH', 'Salario base de la asistente de RRHH'),
@@ -20,16 +29,16 @@ const filas = [
   F('Personal de RRHH', 'Vacaciones e indemnización (provisión)', 'RRHH', null, null, 'Solo sobre el salario base: indemnización ≈ 8.33%'),
   F('Personal de RRHH', 'Cuotas patronales IGSS, IRTRA e INTECAP', 'RRHH', null, null, '12.67%; confirmar con Finanzas si se calcula también sobre las variables'),
   F('Personal de RRHH', 'Viáticos, combustible y teléfono del equipo'),
-  F('Reclutamiento y selección', 'Pauta en redes sociales', 'RRHH', 5000, null, 'También lo usa el modelo de costo del tablero'),
-  F('Reclutamiento y selección', 'Volanteo', 'RRHH', 2500, null, 'Q5,000 cada dos meses. También lo usa el modelo de costo del tablero'),
-  F('Reclutamiento y selección', 'Radio', 'RRHH', 1000, null, 'Q2,000 cada dos meses. También lo usa el modelo de costo del tablero'),
-  F('Reclutamiento y selección', 'Internet', 'RRHH', 5000, null, 'También lo usa el modelo de costo del tablero'),
+  F('Reclutamiento y selección', 'Pauta en redes sociales', 'RRHH', 5000, null, 'Gasto fijo del mes. El tablero lo reparte entre las 20 contrataciones al mes del presupuesto (ver SUPUESTOS).'),
+  F('Reclutamiento y selección', 'Volanteo', 'RRHH', 2500, null, 'Q5,000 cada dos meses. El tablero lo reparte entre las 20 contrataciones al mes del presupuesto (ver SUPUESTOS).'),
+  F('Reclutamiento y selección', 'Radio', 'RRHH', 1000, null, 'Q2,000 cada dos meses. El tablero lo reparte entre las 20 contrataciones al mes del presupuesto (ver SUPUESTOS).'),
+  F('Reclutamiento y selección', 'Internet', 'RRHH', 5000, null, 'Gasto fijo del mes. El tablero lo reparte entre las 20 contrataciones al mes del presupuesto (ver SUPUESTOS).'),
   F('Reclutamiento y selección', 'Portales de empleo'),
   F('Reclutamiento y selección', 'Pruebas psicométricas'),
-  F('Reclutamiento y selección', 'Polígrafo', 'RRHH', null, null, 'Todos los contratados pasan polígrafo (desde dic. 2026). Gasto real del mes (≈ Q3,000 × contratados del mes). También lo usa el modelo de costo del tablero: lo divide entre el promedio real de contrataciones al mes'),
+  F('Reclutamiento y selección', 'Polígrafo', 'RRHH', 60000, null, `${R}: 20 × Q3,000 = Q60,000. Todos los contratados pasan polígrafo (desde dic. 2026). El tablero lo divide entre 20 → Q3,000 por contratado.`),
   F('Reclutamiento y selección', 'Exámenes médicos de ingreso'),
-  F('Reclutamiento y selección', 'Kit de ingreso (uniforme, gafete)', 'RRHH', null, null, 'Gasto real del mes (≈ Q450 × contratados del mes). También lo usa el modelo de costo del tablero: lo divide entre el promedio real de contrataciones al mes'),
-  F('Reclutamiento y selección', 'Viáticos de reclutamiento', 'RRHH', null, null, 'Gasto real del mes (≈ Q1,500 × contratados del mes). También lo usa el modelo de costo del tablero: lo divide entre el promedio real de contrataciones al mes'),
+  F('Reclutamiento y selección', 'Kit de ingreso (uniforme, gafete)', 'RRHH', 9000, null, `${R}: 20 × Q450 = Q9,000. El tablero lo divide entre 20 → Q450 por contratado.`),
+  F('Reclutamiento y selección', 'Viáticos de reclutamiento', 'RRHH', 30000, null, `${R}: 20 × Q1,500 = Q30,000. El tablero lo divide entre 20 → Q1,500 por contratado.`),
   F('Inducción y capacitación', 'Capacitaciones externas e INTECAP'),
   F('Inducción y capacitación', 'Materiales de capacitación'),
   F('Inducción y capacitación', 'Capacitaciones obligatorias (SSO, VIH)'),
