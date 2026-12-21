@@ -1,5 +1,12 @@
 # Estado del proyecto — Dashboard RRHH
 
+## ✅ HECHO Y PUBLICADO 2026-12-21: alerta de RRHH en la Propuesta (Oscar)
+
+- Recuadro rojo `#alerta-rrhh` al inicio de propuesta.html: con las 10 tiendas nuevas, RRHH pasa de 1.1 a 1.0 personas por cada 100
+  colaboradores (mínimo del sector 1.5). Cálculo: 3 ÷ (276 al cierre de noviembre + 32 para abrir las tiendas).
+- Se calcula solo en propuesta.js (bloque benchmark): plantilla del indicador de rotación + SUPUESTOS del presupuesto en
+  meta.json. Se oculta si faltan los supuestos o si RRHH ya no queda bajo el mínimo, y en `?solo=capacitador`.
+
 ## ✅ HECHO Y PUBLICADO 2026-12-21: revisión del presupuesto lleno + SSO por tienda (Oscar)
 
 - Oscar llenó la pestaña PRESUPUESTO RRHH; revisión de Claude: aguinaldo/Bono 14 estaba en MONTO MENSUAL (×12 de más),

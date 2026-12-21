@@ -135,6 +135,33 @@ try {
   if (plantilla && conRatio != null) {
     q('alt-ratio').innerHTML = `RRHH <b>no abre ninguna plaza nueva</b>: sigue con ${nProp} personas para ${fmtNum(plantilla)} colaboradores (${conRatio.toFixed(1)} por cada 100). Ojo: queda ${debajo ? 'por debajo del' : 'en el'} mínimo del sector (${bMin}); lo compensa que Comercial absorbe comodines y capacitador.`;
   }
+
+  // Alerta del inicio (Oscar, 2026-12-21): las tiendas nuevas y las personas para abrirlas salen de los
+  // SUPUESTOS del presupuesto (meta.json → modeloCosto). Si faltan, o si RRHH ya no queda bajo el mínimo, no se muestra.
+  const mc = meta?.modeloCosto;
+  const nuevas = mc?.tiendasNuevas ?? [];
+  const nTiendas = nuevas.reduce((s, t) => s + t.n, 0);
+  const abrir = mc?.contratacionesApertura;
+  if (plantilla && nTiendas && abrir) {
+    const futura = plantilla + abrir;
+    const futRatio = (DOC.personasRRHH / futura) * 100;
+    if (futRatio < bMin && hoyRatio < bMin) {
+      const dec = hoyRatio.toFixed(1) === futRatio.toFixed(1) ? 2 : 1;
+      q('alerta-rrhh').innerHTML = `
+        <div class="alerta-banda"><span aria-hidden="true">⚠</span> Alerta</div>
+        <div class="alerta-cuerpo">
+          <h2>Vienen ${nTiendas} tiendas nuevas y RRHH ya está por debajo del mínimo del sector. Con ellas quedará aún más abajo.</h2>
+          <div class="alerta-cifras">
+            <div><b>${bMin.toFixed(1)}</b>mínimo del sector</div>
+            <div><b>${hoyRatio.toFixed(dec)}</b>RRHH hoy</div>
+            <div class="peor"><b>${futRatio.toFixed(dec)}</b>con las ${nTiendas} tiendas nuevas</div>
+          </div>
+          <p>Personas de RRHH por cada 100 colaboradores. Abrir ${nTiendas} tiendas (${nuevas.map((t) => `${t.n} de ${t.marca}`).join(' y ')}) suma unas <b>${fmtNum(abrir)} personas</b>: la empresa pasaría de ${fmtNum(plantilla)} a unos ${fmtNum(futura)} colaboradores, con las <b>mismas ${DOC.personasRRHH} personas en RRHH</b>.</p>
+          <p class="pie">Colaboradores al cierre de ${MES_LARGO[cierre.mesNum - 1]} de ${cierre.anio}. Las tiendas y las personas para abrirlas son los supuestos del presupuesto de RRHH. Referencia del sector: ${bMin} a ${bMax} (SHRM, ADP, Indeed).</p>
+        </div>`;
+      q('alerta-rrhh').hidden = false;
+    }
+  }
 } catch (e) { console.warn('benchmark', e); }
 
 // ── presupuesto de RRHH (pestaña PRESUPUESTO RRHH del sheet) ─────────────────
