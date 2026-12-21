@@ -13,6 +13,16 @@ Proyecto interno de Oscar (gestor de RRHH), no es para un cliente externo.
   `scripts/actualizar_datos.mjs` → genera `public/data/vacantes.json` y `public/data/rotacion.json`.
 - GitHub Action cada hora de 6:17 a 20:17 Guatemala (antes una vez al día; ver ESTADO 2026-10-14)
   + `workflow_dispatch`: descarga → sanitiza → build → Pages.
+- **Vigilante del sheet (Oscar, 2026-12-21):** GitHub no cumple el "cada hora" (corría ~4 veces al día, con horas de
+  retraso). `.github/workflows/vigilar-sheet.yml` arranca cada 2 h (6:07–18:07 GT; la corrida nueva reemplaza a la
+  anterior) y `scripts/vigilar.mjs` revisa el sheet cada 15 min de 6:00 a 21:00: corre el pipeline, compara los JSON
+  (sin "generado") con los publicados y, si cambió algo, dispara `actualizar.yml`. También llama al API "enable" de
+  ambos workflows para que GitHub no apague los horarios tras 60 días sin commits. Prueba local:
+  `SIN_PUBLICAR=1 DURACION_MIN=1 node scripts/vigilar.mjs`.
+- **Meses mal escritos en el sheet (2026-12-21):** `mesDe` en el pipeline tolera errores de dedo ("NOVIEMBRFE"),
+  abreviaturas, inglés y los acumulados "ENE-JUL" (= julio) de Comercial 2024; antes esas filas se perdían y el sitio no
+  mostraba noviembre. El pipeline avisa (log, meta.json y advertencia en la corrida de GitHub) si una pestaña de
+  rotación llega a un mes anterior al último mes cerrado de SALIDAS.
 - Node 20, paquete `xlsx` (SheetJS) para leer el Excel.
 
 ## Comandos

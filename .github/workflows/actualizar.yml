@@ -5,6 +5,8 @@
 # corría entre las 9:20 y las 15:00, y lo que RRHH cerraba en el sheet no salía en el sitio hasta
 # el día siguiente (el sitio mostraba más vacantes abiertas que el sheet; Oscar, 2026-10-14).
 # El minuto 17 evita la hora en punto, que es cuando GitHub más retrasa.
+# Aun así GitHub se salta la mayoría de esas corridas: desde 2026-12-21 vigilar-sheet.yml revisa el sheet cada
+# 15 minutos y dispara este workflow cuando hay datos nuevos. Este horario queda como respaldo.
 name: Actualizar datos y publicar
 
 on:

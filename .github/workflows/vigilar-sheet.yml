@@ -1,0 +1,48 @@
+# Vigila el Google Sheet y publica en cuanto RRHH cambia algo (Oscar, 2026-12-21).
+# Por qué existe: GitHub no cumple el horario "cada hora" de actualizar.yml (en diciembre 2026 corría unas
+# 4 veces al día, a veces con horas de retraso). Aquí cada corrida dura hasta ~5.5 h y revisa el sheet cada
+# 15 minutos (scripts/vigilar.mjs); si los datos cambiaron, dispara actualizar.yml, que publica.
+# Arranca cada 2 horas de 6:07 a 18:07 de Guatemala: la corrida nueva reemplaza a la anterior, así que basta
+# con que GitHub cumpla UNO de los arranques para que el día quede cubierto.
+name: Vigilar el sheet
+
+on:
+  schedule:
+    - cron: '7 12,14,16,18,20,22,0 * * *' # 6:07, 8:07 … 18:07 Guatemala (UTC-6)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write # para disparar actualizar.yml y mantener vivos los horarios
+
+concurrency:
+  group: vigilar-sheet
+  cancel-in-progress: true
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      # GitHub apaga los horarios de un repo público tras 60 días sin cambios; "enable" reinicia esa cuenta.
+      - name: Mantener encendidos los horarios
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/actualizar.yml/enable" || true
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/vigilar-sheet.yml/enable" || true
+
+      - name: Revisar el sheet cada 15 minutos y publicar si cambió
+        env:
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/vigilar.mjs

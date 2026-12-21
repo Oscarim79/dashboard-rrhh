@@ -1,5 +1,22 @@
 # Estado del proyecto — Dashboard RRHH
 
+## ✅ HECHO 2026-12-21: faltaba noviembre en Rotación y el sitio no se actualizaba cada hora (Oscar)
+
+- **Causa de los datos faltantes:** en la pestaña INDICADOR ROTACION noviembre está escrito **"NOVIEMBRFE"** (2024, 2025
+  y 2026) y el pipeline solo aceptaba meses exactos: esas filas se descartaban y el acumulado llegaba a octubre 2026.
+  También se descartaban las filas "ENE-JUL" … "ENE-DIC" del área comercial de 2024 (acumulados de enero a ese mes).
+  Ahora `mesDe` las lee (64 de 64 filas). El sitio muestra noviembre 2026 (Comercial 67.8%, total 58.4%) y Comercial
+  2024 de julio a diciembre (cierre 98.3%).
+- **PENDIENTE (RRHH, opcional):** corregir "NOVIEMBRFE" → "NOVIEMBRE" en la pestaña INDICADOR ROTACION. Ya no es
+  necesario para el sitio, pero el log lo sigue avisando.
+- Aviso nuevo en el pipeline: si una pestaña de rotación se queda atrás del último mes cerrado de SALIDAS, sale en el
+  log, en meta.json y como advertencia amarilla en la corrida de GitHub Actions.
+- **Frecuencia:** las corridas "cada hora" de actualizar.yml en realidad eran ~4 al día (12 en 3 días), algunas de
+  madrugada. Nuevo vigilante `vigilar-sheet.yml` + `scripts/vigilar.mjs`: revisa el sheet cada 15 min de 6:00 a 21:00
+  y publica solo si algo cambió. El horario viejo de actualizar.yml queda como respaldo.
+- Revisadas las demás pestañas: la rotación mensual (DATA INDICADOR ROTACION), SALIDAS, ALTAS, vacantes e integración
+  ya llegaban al día; ALTAS escribe los meses en inglés pero el pipeline usa su fecha, no el mes.
+
 ## ✅ HECHO Y PUBLICADO 2026-12-21: "Bajas vs. plazas cerradas por mes" en el Resumen (pedido de Oscar)
 
 - Gráfica nueva en el Resumen, antes de "Hallazgos": por cada mes, dos columnas — **bajas del mes** (morado #8A5A9E,

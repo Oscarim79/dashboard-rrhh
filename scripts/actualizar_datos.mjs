@@ -133,6 +133,48 @@ function stats(nums) {
 }
 const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
 
+// Mes escrito a mano en el sheet → nombre oficial (o null si no se reconoce). Tolera lo que de verdad aparece
+// (Oscar, 2026-12-21: el sitio no mostraba noviembre porque la pestaña dice "NOVIEMBRFE"):
+//   · errores de dedo: a 1 letra del mes (2 en los nombres largos), solo si no se confunde con otro mes;
+//   · abreviaturas: "NOV", "SEPT", "SETIEMBRE"; nombres en inglés ("NOVEMBER");
+//   · acumulados "ENE-JUL" del área comercial de 2024: el indicador ya es el acumulado de enero a ese mes,
+//     así que "ENE-JUL" es julio.
+// Cada corrección queda en `mesesCorregidos` para el log y meta.json.
+const MESES_EN = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+const mesesCorregidos = new Map(); // "NOVIEMBRFE" → "NOVIEMBRE" (veces)
+function distancia(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    // dos letras cambiadas de lugar ("AGSOTO") cuentan como un solo error
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+function mesDe(valor) {
+  const t = norm(valor).replace(/\./g, '');
+  if (!t) return null;
+  if (MESES.includes(t)) return t;
+  let mes = null;
+  const rango = t.match(/^ENE(?:RO)?\s*-\s*([A-Z]+)$/); // "ENE-JUL" = acumulado de enero a julio
+  const base = rango ? rango[1] : t;
+  if (MESES.includes(base)) mes = base;
+  else if (MESES_EN.includes(base)) mes = MESES[MESES_EN.indexOf(base)];
+  else if (/^[A-Z]{3,}$/.test(base)) {
+    const porPrefijo = base === 'SETIEMBRE' ? ['SEPTIEMBRE'] : MESES.filter((m) => m.startsWith(base));
+    if (porPrefijo.length === 1) mes = porPrefijo[0];
+    else {
+      const dist = MESES.map((m) => distancia(base, m));
+      const min = Math.min(...dist);
+      const cand = MESES.filter((_, i) => dist[i] === min);
+      if (cand.length === 1 && min <= (cand[0].length >= 7 ? 2 : 1)) mes = cand[0];
+    }
+  }
+  if (mes) mesesCorregidos.set(`${t} → ${mes}`, (mesesCorregidos.get(`${t} → ${mes}`) ?? 0) + 1);
+  return mes;
+}
+
 // ── main ───────────────────────────────────────────────────────────────────
 const hoy = new Date();
 const hoyISO = hoy.toISOString().slice(0, 10);
@@ -429,8 +471,8 @@ const IR = {
 let filasRotRaras = 0;
 const numOnull = (v) => (v != null && String(v).trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
 const acumulado = rot.filas.map((f) => {
-  const mes = norm(f[IR.mes]);
-  if (!MESES.includes(mes)) { filasRotRaras++; return null; }
+  const mes = mesDe(f[IR.mes]);
+  if (!mes) { if (norm(f[IR.mes])) filasRotRaras++; return null; }
   return {
     anio: numOnull(f[IR.anio]), mes, mesNum: MESES.indexOf(mes) + 1,
     area: norm(f[IR.areas]) || null,
@@ -456,8 +498,8 @@ if (!data) {
   // agregamos por (año, mes, departamento) y NUNCA publicamos la columna de supervisor (nombres de personas)
   const acc = new Map();
   for (const f of data.filas) {
-    const mes = norm(f[ID.mes]);
-    if (!MESES.includes(mes)) continue;
+    const mes = mesDe(f[ID.mes]);
+    if (!mes) { if (norm(f[ID.mes])) filasRotRaras++; continue; }
     const anio = numOnull(f[ID.anio]);
     if (!anio) continue;
     const dep = norm(f[ID.dep]) || '(SIN DEPARTAMENTO)';
@@ -808,7 +850,29 @@ if (sinMotivo) calidad.push({ tipo: 'aviso', n: sinMotivo, mensaje: `${sinMotivo
 if (desconocidos.size) calidad.push({ tipo: 'aviso', n: desconocidos.size, mensaje: `Lugares de trabajo sin clasificar (no están en config/tiendas.json): ${[...desconocidos.entries()].map(([l, n]) => `${l} (×${n})`).join(', ')}. Sus vacantes se muestran sin tipo de tienda.` });
 const sinTipo = filasVac.filter((r) => r.esTienda && r.tipo == null).length;
 if (sinTipo) calidad.push({ tipo: 'aviso', n: sinTipo, mensaje: `${sinTipo} vacantes son de tiendas aún sin clasificar en AA/A/B/C; no entran al costo por tipo.` });
-if (filasRotRaras) calidad.push({ tipo: 'aviso', n: filasRotRaras, mensaje: `${filasRotRaras} filas de la pestaña de rotación tienen un mes no estándar (p. ej. "ENE-JUL") y se omitieron.` });
+if (filasRotRaras) calidad.push({ tipo: 'error', n: filasRotRaras, mensaje: `${filasRotRaras} filas de las pestañas de rotación tienen un mes que no se pudo reconocer y se omitieron: corregir el mes en el sheet.` });
+// ¿Alguna pestaña de rotación se quedó atrás? (Oscar, 2026-12-21: faltaba noviembre en el sitio y nadie lo notó.)
+// Se compara el último mes de cada pestaña con el último mes ya cerrado que tiene bajas en SALIDAS. Si una pestaña
+// llega a menos, o falta llenarla o tiene filas que no se pudieron leer: se avisa en el log, en meta.json y, en
+// GitHub, como advertencia visible en la corrida (ver el final del script).
+{
+  const ymDe = (r) => `${r.anio}-${String(r.mesNum).padStart(2, '0')}`;
+  const ultimo = (arr) => arr.map(ymDe).sort().at(-1) ?? null;
+  const mesPasado = (() => { const d = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - 1, 1)); return d.toISOString().slice(0, 7); })();
+  const ultSalidas = Object.keys(salidasJson?.porMes ?? {}).filter((ym) => ym <= mesPasado).sort().at(-1) ?? null;
+  const fuentes = [
+    [`"${rot.nombre}" (indicador acumulado)`, ultimo(acumulado.filter((r) => r.area === 'TOTAL EMPRESA'))],
+    ...(data ? [[`"${data.nombre}" (rotación mensual)`, ultimo(mensual)]] : []),
+  ];
+  const fmt = (ym) => (ym ? `${MESES[+ym.slice(5, 7) - 1].toLowerCase()} ${ym.slice(0, 4)}` : 'ningún mes');
+  for (const [nombre, ym] of fuentes) {
+    if (ultSalidas && (!ym || ym < ultSalidas)) {
+      calidad.push({ tipo: 'atraso', mensaje: `La pestaña ${nombre} llega hasta ${fmt(ym)}, pero SALIDAS ya tiene bajas de ${fmt(ultSalidas)}: falta llenarla o tiene un mes que no se pudo leer.` });
+    }
+  }
+  console.log(`Último mes por pestaña: SALIDAS ${fmt(ultSalidas)} · ${fuentes.map(([n, ym]) => `${n} ${fmt(ym)}`).join(' · ')}`);
+}
+if (mesesCorregidos.size) calidad.push({ tipo: 'aviso', n: [...mesesCorregidos.values()].reduce((a, b) => a + b, 0), mensaje: `Meses escritos distinto en las pestañas de rotación, leídos así (conviene corregirlos en el sheet): ${[...mesesCorregidos.entries()].map(([k, n]) => `${k} ×${n}`).join(' · ')}.` });
 const canalesFlacos = Object.entries(canales).filter(([, c]) => c.registrado < filasVac.length * 0.25).map(([k]) => k);
 if (canalesFlacos.length) calidad.push({ tipo: 'aviso', mensaje: `Los canales de atracción se registran poco (${canalesFlacos.join(', ')} en menos del 25% de las filas); el análisis de canales es limitado.` });
 
@@ -1106,6 +1170,8 @@ writeFileSync(path.join(outDir, 'meta.json'), JSON.stringify(metaJson, null, 2))
 writeFileSync(path.join(outDir, 'tiendas.json'), JSON.stringify(tiendasJson));
 if (calidad.length) {
   console.log('\nAvisos de calidad (van a meta.json; no se muestran en el sitio):');
-  for (const a of calidad) console.log(`  ${a.tipo === 'error' ? '✖' : '•'} ${a.mensaje}`);
+  for (const a of calidad) console.log(`  ${a.tipo === 'error' || a.tipo === 'atraso' ? '✖' : '•'} ${a.mensaje}`);
+  // en GitHub Actions, los errores y atrasos salen como advertencias en el resumen de la corrida
+  if (process.env.GITHUB_ACTIONS) for (const a of calidad.filter((x) => x.tipo === 'error' || x.tipo === 'atraso')) console.log(`::warning title=Revisar el sheet::${a.mensaje}`);
 }
 console.log(`\n✅ Publicado en public/data/: vacantes.json (${filasVac.length} filas), rotacion.json (${acumulado.length}+${mensual.length}), salidas.json (${salidasJson ? salidasJson.total.n + ' agregadas' : 'sin datos'}), integracion.json (${integracionJson ? integracionJson.total.n + ' nuevos, solo conteos' : 'sin datos'}), estabilidad.json (${estabilidadJson ? (estabilidadJson.alcances.total?.n ?? 0) + ' activos, solo conteos' : 'sin datos'}), meta.json (${calidad.length} avisos de calidad). Verificación anti-fugas: limpia.`);
