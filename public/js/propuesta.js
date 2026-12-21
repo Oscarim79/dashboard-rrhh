@@ -114,7 +114,7 @@ try {
 } catch (e) { console.warn('sso', e); }
 
 // ── 6. tamaño de RRHH frente al sector (plantilla viva del indicador de rotación) ──
-// Oscar, 2026-09-16: la propuesta acordada no abre plazas en RRHH (personasNuevasRRHH = 0), así que
+// Oscar, 2026-12-21: por las tiendas nuevas, la propuesta suma una asistente (personasNuevasRRHH = 1). Aun así
 // el área sigue por debajo del mínimo del sector; lo compensa que Comercial absorbe comodines y
 // capacitador y que la inducción se automatiza.
 try {
@@ -129,11 +129,11 @@ try {
     <div class="cifras3">
       <div><div class="cifra">${hoyRatio != null ? hoyRatio.toFixed(1) : '—'}</div>personas de RRHH por cada 100 colaboradores hoy (${DOC.personasRRHH} personas${plantilla ? ` para ${fmtNum(plantilla)} colaboradores al cierre de ${MES_LARGO[cierre.mesNum - 1]} ${cierre.anio}` : ''})</div>
       <div><div class="cifra">${bMin}–${bMax}</div>rango de referencia del sector (SHRM, ADP, Indeed); las empresas con alta rotación están en la parte alta</div>
-      <div><div class="cifra">${conRatio != null ? conRatio.toFixed(1) : '—'}</div>con la propuesta (${nProp} personas, ${DOC.personasNuevasRRHH ? `${DOC.personasNuevasRRHH} nuevas` : 'sin plazas nuevas'}): ${debajo ? 'sigue por debajo del mínimo del sector' : 'dentro del rango, no arriba'}. Los comodines y capacitadores son gente de Comercial</div>
+      <div><div class="cifra">${conRatio != null ? conRatio.toFixed(1) : '—'}</div>con la propuesta (${nProp} personas, ${DOC.personasNuevasRRHH ? `${DOC.personasNuevasRRHH} ${DOC.personasNuevasRRHH === 1 ? 'nueva' : 'nuevas'}` : 'sin plazas nuevas'}): ${debajo ? 'sigue por debajo del mínimo del sector' : 'dentro del rango, no arriba'}. Los comodines y capacitadores son gente de Comercial</div>
     </div>
-    <p>Las cadenas grandes del país separan reclutamiento de generalista de RRHH, y la más parecida en tamaño se apoya en un RRHH corporativo. ${debajo ? 'La propuesta no crece el área: la mantiene por debajo del tamaño normal de una operación como la nuestra, y lo compensa con funciones que asume Comercial y con la inducción automatizada. Por eso importa que esas funciones tengan tiempo real.' : 'La propuesta no infla el área; la lleva al tamaño normal de una operación como la nuestra.'}</p>`;
+    <p>Las cadenas grandes del país separan reclutamiento de generalista de RRHH, y la más parecida en tamaño se apoya en un RRHH corporativo. ${debajo ? 'Aun con la asistente nueva, el área queda por debajo del tamaño normal de una operación como la nuestra, y lo compensa con funciones que asume Comercial y con la inducción automatizada. Por eso importa que esas funciones tengan tiempo real.' : 'La propuesta no infla el área; la lleva al tamaño normal de una operación como la nuestra.'}</p>`;
   if (plantilla && conRatio != null) {
-    q('alt-ratio').innerHTML = `RRHH <b>no abre ninguna plaza nueva</b>: sigue con ${nProp} personas para ${fmtNum(plantilla)} colaboradores (${conRatio.toFixed(1)} por cada 100). Ojo: queda ${debajo ? 'por debajo del' : 'en el'} mínimo del sector (${bMin}); lo compensa que Comercial absorbe comodines y capacitador.`;
+    q('alt-ratio').innerHTML = `RRHH abre <b>una sola plaza nueva</b>, una asistente: pasa de ${DOC.personasRRHH} a ${nProp} personas para ${fmtNum(plantilla)} colaboradores (${conRatio.toFixed(1)} por cada 100). ${debajo ? 'Todavía queda por debajo del' : 'Queda en el'} mínimo del sector (${bMin}); lo compensa que Comercial absorbe comodines y capacitador.`;
   }
 
   // Alerta del inicio (Oscar, 2026-12-21): las tiendas nuevas y las personas para abrirlas salen de los
@@ -147,6 +147,8 @@ try {
     const futRatio = (DOC.personasRRHH / futura) * 100;
     if (futRatio < bMin && hoyRatio < bMin) {
       const dec = hoyRatio.toFixed(1) === futRatio.toFixed(1) ? 2 : 1;
+      const propFut = (nProp / futura) * 100;
+      const conAsistente = DOC.personasNuevasRRHH ? `<p><b>Por eso la propuesta suma una asistente:</b> con ${nProp} personas y las tiendas nuevas quedaría en <b>${propFut.toFixed(dec)}</b>, ${propFut > hoyRatio ? 'mejor que hoy' : 'igual o menos que hoy'}${propFut < bMin ? ', aunque todavía por debajo del mínimo' : ''}.</p>` : '';
       // va al inicio de la página y también en el punto 6 (Oscar, 2026-12-21)
       const alerta = (h) => `
         <div class="alerta-banda"><span aria-hidden="true">⚠</span> Alerta</div>
@@ -157,7 +159,8 @@ try {
             <div><b>${hoyRatio.toFixed(dec)}</b>RRHH hoy</div>
             <div class="peor"><b>${futRatio.toFixed(dec)}</b>con las ${nTiendas} tiendas nuevas</div>
           </div>
-          <p>Personas de RRHH por cada 100 colaboradores. Abrir ${nTiendas} tiendas (${nuevas.map((t) => `${t.n} de ${t.marca}`).join(' y ')}) suma unas <b>${fmtNum(abrir)} personas</b>: la empresa pasaría de ${fmtNum(plantilla)} a unos ${fmtNum(futura)} colaboradores, con las <b>mismas ${DOC.personasRRHH} personas en RRHH</b>.</p>
+          <p>Personas de RRHH por cada 100 colaboradores. Abrir ${nTiendas} tiendas (${nuevas.map((t) => `${t.n} de ${t.marca}`).join(' y ')}) suma unas <b>${fmtNum(abrir)} personas</b>: la empresa pasaría de ${fmtNum(plantilla)} a unos ${fmtNum(futura)} colaboradores. El ${futRatio.toFixed(dec)} es si RRHH sigue con las <b>mismas ${DOC.personasRRHH} personas</b>.</p>
+          ${conAsistente}
           <p class="pie">Colaboradores al cierre de ${MES_LARGO[cierre.mesNum - 1]} de ${cierre.anio}. Las tiendas y las personas para abrirlas son los supuestos del presupuesto de RRHH. Referencia del sector: ${bMin} a ${bMax} (SHRM, ADP, Indeed).</p>
         </div>`;
       for (const [id, h] of [['alerta-rrhh', 'h2'], ['alerta-rrhh-6', 'h4']]) {

@@ -217,6 +217,10 @@ Q76,101); el dashboard implementa el modelo acordado, no ese residuo.
   mínimo y máximo distintos por región. Sin montos en la página (se definen con Gerencia). También figura como
   punto condicional ("si se acepta") en "Lo que queda por definir al aprobarla".
 
+- **Una asistente más en RRHH (Oscar, 2026-12-21):** por las 10 tiendas nuevas, la propuesta ya NO es "sin plazas nuevas en
+  RRHH": suma una asistente (`personasNuevasRRHH: 1` en propuesta-datos.js; su costo sale de las filas PROPUESTA del rubro
+  Personal de RRHH y se publica como un solo total). La alerta roja va al inicio y en el punto 6. Si se quita del sheet,
+  volver a 0 y revisar los textos de la página.
 - **Presupuesto de RRHH en Propuesta (Oscar, 2026-12-21).** Pestaña opcional PRESUPUESTO RRHH del sheet (TIPO
   FIJO / PROPUESTA / INVERSION, RUBRO, CONCEPTO, CARGO A, MONTO MENSUAL, MONTO ANUAL O UNICO, NOTA), leída por
   `scripts/lib/presupuesto.mjs` → `presupuesto.json` → sección "Presupuesto de RRHH" al final de la página (oculta si no

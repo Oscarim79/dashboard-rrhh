@@ -71,6 +71,16 @@ const GASTOS_MODELO = [
 ];
 
 const esPersonal = (rubroN) => rubroN.startsWith('PERSONAL') || /\b(PLANILLA|SALARIOS?|SUELDOS?)\b/.test(rubroN);
+// Nombre del total de personal. El equipo actual va siempre como "Planilla del equipo"; en PROPUESTA (Oscar, 2026-12-21:
+// asistente nueva de RRHH) dice que es plaza nueva y qué incluye de verdad, según las filas que traigan monto.
+// Nunca se copia el texto de la pestaña.
+function etiquetaPersonal({ tipo, conceptos }) {
+  if (tipo !== 'propuesta') return 'Planilla del equipo (salario base, variables, prestaciones y cuotas patronales)';
+  const partes = [[/SALARIO/, 'salario base'], [/VARIABLE|BONO EXTRA/, 'variables'], [/AGUINALDO|BONO 14/, 'aguinaldo y Bono 14'],
+    [/CUOTA|IGSS/, 'cuotas patronales'], [/VIATICO/, 'viáticos']].filter(([re]) => conceptos.some((c) => re.test(c))).map(([, t]) => t);
+  const quien = conceptos.every((c) => /ASISTENTE/.test(c)) ? 'Asistente nueva de RRHH' : 'Personal nuevo de RRHH';
+  return partes.length ? `${quien} (${partes.join(', ')})` : quien;
+}
 const redondear = (x) => (x == null ? null : Math.round(x * 100) / 100);
 
 /**
@@ -126,8 +136,8 @@ export function leerPresupuesto({ hoja, norm, colIdx }) {
     }
     if (esPersonal(norm(rubro))) {
       const k = `${t.tipo}|${cargo}`;
-      const acc = personal.get(k) ?? { tipo: t.tipo, cargo, mensual: 0, anual: 0, n: 0 };
-      acc.mensual += mensual ?? 0; acc.anual += anual; acc.n++;
+      const acc = personal.get(k) ?? { tipo: t.tipo, cargo, mensual: 0, anual: 0, n: 0, conceptos: [] };
+      acc.mensual += mensual ?? 0; acc.anual += anual; acc.n++; acc.conceptos.push(norm(concepto));
       personal.set(k, acc);
       continue;
     }
@@ -138,7 +148,7 @@ export function leerPresupuesto({ hoja, norm, colIdx }) {
     lineas.push({ tipo: t.tipo, rubro: limpio(rubro ?? 'Otros'), concepto: limpio(concepto || rubro), cargo, mensual: redondear(mensual), anual: redondear(anual) });
   }
   for (const p of personal.values()) {
-    lineas.unshift({ tipo: p.tipo, rubro: 'Personal de RRHH', concepto: 'Planilla del equipo (salario base, variables, prestaciones y cuotas patronales)',
+    lineas.unshift({ tipo: p.tipo, rubro: 'Personal de RRHH', concepto: etiquetaPersonal(p),
       cargo: p.cargo, mensual: p.tipo === 'inversion' ? null : redondear(p.mensual), anual: redondear(p.anual), agrupado: true });
   }
   if (sinTipo) avisos.push({ tipo: 'aviso', n: sinTipo, mensaje: `${sinTipo} filas de la pestaña de presupuesto no dicen si son FIJO, PROPUESTA o INVERSION; no se publican.` });

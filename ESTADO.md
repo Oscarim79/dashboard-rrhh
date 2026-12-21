@@ -1,5 +1,15 @@
 # Estado del proyecto — Dashboard RRHH
 
+## ✅ HECHO Y PUBLICADO 2026-12-21: asistente nueva de RRHH en la propuesta (Oscar)
+
+- Oscar agregó en PRESUPUESTO RRHH (TIPO PROPUESTA, rubro Personal de RRHH) una asistente más
+  (total Q60,000 al año; el desglose del salario está solo en el sheet). Propuesta: Q289,356 → Q349,356 al año (RRHH Q144,156 ·
+  Comercial Q205,200). RRHH con propuesta: Q1,823,357 al año.
+- Página: `personasNuevasRRHH: 1` (propuesta-datos.js); con 4 personas = 1.4 por cada 100 hoy y 1.3 con las 10 tiendas
+  (mínimo 1.5). Se cambiaron los textos que decían "sin plazas nuevas en RRHH".
+- Pendiente de Oscar: faltan las cuotas patronales de esa plaza en el sheet (12.67% del salario base;
+  sin eso el total queda algo corto), que sí están en la planilla del equipo actual.
+
 ## ✅ HECHO Y PUBLICADO 2026-12-21: alerta de RRHH en la Propuesta (Oscar)
 
 - Recuadro rojo al inicio de propuesta.html (`#alerta-rrhh`) y en el punto 6 (`#alerta-rrhh-6`): con las 10 tiendas nuevas, RRHH pasa de 1.1 a 1.0 personas por cada 100

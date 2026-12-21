@@ -38,7 +38,7 @@ export const DATOS = {
   // ── 1b. Cifras del documento "Propuesta de estructuración de RRHH" (sep 2026) ──
   documento: {
     personasRRHH: 3,                  // jefe + dos asistentes
-    personasNuevasRRHH: 0,            // propuesta acordada (2026-09-16): sin plazas nuevas en RRHH; el comodín actual vuelve a ser asistente, comodines y capacitador los pone Comercial
+    personasNuevasRRHH: 1,            // una asistente más por las tiendas nuevas (Oscar, 2026-12-21; su costo sale de la pestaña PRESUPUESTO RRHH). Antes 0: el comodín actual vuelve a ser asistente, comodines y capacitador los pone Comercial
     tiendas: 43,
     ssoPresupuesto: 202595,           // cerrar TODOS los hallazgos de SSO, una sola vez (cotizado jun 2025)
     ssoTiendasCumplen: 0,
