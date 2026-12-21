@@ -211,6 +211,10 @@ Q76,101); el dashboard implementa el modelo acordado, no ese residuo.
   antes la captura era menos rigurosa. Los últimos 12 meses son el corte más confiable (por eso es el
   período por defecto). **Desde 2026-09-09 el sitio NO lo dice** (Oscar lo quitó: el CEO ya lo sabe y no
   debe verse ante otros gerentes); es contexto interno, no copy.
+- **"Bajas vs. plazas cerradas por mes" (Resumen, Oscar 2026-12-21):** bajas = SALIDAS por mes de baja; plazas
+  cerradas = VACANTES CERRADA por mes de cierre (fecha de cierre o, si falta, solicitud + días transcurridos); fila de
+  días = mediana de días para cerrar de las plazas cerradas ese mes. `pintarBajasVsCierres` (resumen.js) +
+  `columnasPareadas` (graficas.js). Es la única vista que pone lado a lado ambos registros, a pedido de Oscar.
 - **Días de vacante y plazas abiertas:** control de VACANTES. NO usarlo para contar salidas:
   solo registra las plazas que se abrieron (171 vs 474 bajas en todo el registro).
 - **Comparativa entre años y "antes de 6 meses, por qué" (CEO, 2026-09-08 → hecho 2026-09-09):** cada

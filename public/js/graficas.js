@@ -159,3 +159,56 @@ export function lineas(etiquetasX, series, { formato = (v) => v, ancho = 800, al
 export function leyenda(items) {
   return `<div class="leyenda">${items.map((i) => `<span><i style="background:${i.color}"></i>${esc(i.eti)}</span>`).join('')}</div>`;
 }
+
+// Dos columnas por mes (p. ej. bajas vs. plazas cerradas) con una fila de cifras debajo del mes
+// (p. ej. días que tardaron en cerrarse). items = [{eti, anio?, a, b, fila?, tenue?, detalle?, titulo?}]
+// `anio` se escribe bajo el mes (en el primero y en cada enero). `fila` es texto ya formateado
+// (null → "—"). `tenue` aclara el mes (contexto cuando se eligió un mes suelto). Un solo eje: conteos.
+export function columnasPareadas(items, { ancho = 800, alto = 280, colorA = '#8A5A9E', colorB = '#0B7A55', etiFila = 'días' } = {}) {
+  if (!items.length) return '<p class="sub">Sin datos.</p>';
+  const angosto = ancho < 480;
+  const fuente = angosto ? 10.5 : 11;
+  const margen = { arr: 12, aba: 62, izq: 32, der: 4 };
+  const zw = ancho - margen.izq - margen.der;
+  const zh = alto - margen.arr - margen.aba;
+  const paso = zw / items.length;
+  const bw = Math.max(Math.min(paso * 0.34, 22), 3);
+  const sep = paso > 16 ? 2 : 1;
+  // eje redondo: paso de rejilla 1, 2, 5, 10, 20… para unas 4 líneas
+  const maxDato = Math.max(...items.flatMap((i) => [i.a ?? 0, i.b ?? 0]), 1);
+  const pasoEje = [1, 2, 5, 10, 20, 25, 50, 100].find((p) => maxDato / p <= 4) ?? 200;
+  const max = Math.ceil(maxDato / pasoEje) * pasoEje;
+  const py = (v) => margen.arr + zh - (v / max) * zh;
+  const yMes = margen.arr + zh + 15, yAnio = yMes + 13, yFila = yAnio + 22;
+  let s = `<svg viewBox="0 0 ${ancho} ${alto}" xmlns="http://www.w3.org/2000/svg" role="img">`;
+  for (let v = 0; v <= max; v += pasoEje) {
+    s += `<line x1="${margen.izq}" y1="${py(v)}" x2="${ancho - margen.der}" y2="${py(v)}" stroke="${v ? '#E3E1DB' : '#B8BDB8'}" stroke-width="1"/>`;
+    s += `<text x="${margen.izq - 6}" y="${py(v) + 4}" text-anchor="end" font-size="${fuente}" fill="#5A6660" style="font-variant-numeric:tabular-nums">${v}</text>`;
+  }
+  // rótulo de la fila de abajo, en el margen izquierdo, y una línea fina que la separa
+  s += `<line x1="0" y1="${yFila - 15}" x2="${ancho}" y2="${yFila - 15}" stroke="#E3E1DB" stroke-width="1"/>`;
+  s += `<text x="0" y="${yFila}" font-size="${fuente}" font-weight="600" fill="#5A6660">${esc(etiFila)}</text>`;
+  const saltarMes = paso < 20; // muy angosto: un mes sí y otro no (enero y el último siempre; nunca el vecino del último)
+  const fuenteFila = paso < 20 ? fuente - 1.5 : fuente;
+  items.forEach((it, i) => {
+    const x0 = margen.izq + i * paso, xc = x0 + paso / 2;
+    const xa = xc - sep / 2 - bw, xb = xc + sep / 2;
+    const op = it.tenue ? ' opacity="0.3"' : '';
+    s += grupoDetalle(it);
+    if (it.detalle) s += `<rect x="${x0}" y="0" width="${paso}" height="${alto}" fill="transparent"/>`;
+    const ha = ((it.a ?? 0) / max) * zh, hb = ((it.b ?? 0) / max) * zh;
+    if (it.a) s += `<rect x="${xa}" y="${py(it.a)}" width="${bw}" height="${ha}" rx="${Math.min(3, bw / 2)}" fill="${colorA}"${op}/>`;
+    if (it.b) s += `<rect x="${xb}" y="${py(it.b)}" width="${bw}" height="${hb}" rx="${Math.min(3, bw / 2)}" fill="${colorB}"${op}/>`;
+    // año bajo el primer mes y bajo cada enero; si el primero es diciembre, su año chocaría con el del enero vecino
+    const enero = it.anio && (it.eti === 'ene' || (i === 0 && !(items[1]?.eti === 'ene' && paso < 40)));
+    if (!saltarMes || enero || i === items.length - 1 || (i % 2 === 0 && i !== items.length - 2)) {
+      s += `<text x="${xc}" y="${yMes}" text-anchor="middle" font-size="${fuente}" fill="${it.tenue ? '#B8BDB8' : '#5A6660'}">${esc(it.eti)}</text>`;
+    }
+    if (enero) s += `<text x="${xc}" y="${yAnio}" text-anchor="middle" font-size="${fuente - 1}" font-weight="600" fill="#5A6660">${esc(it.anio)}</text>`;
+    s += it.fila == null
+      ? `<text x="${xc}" y="${yFila}" text-anchor="middle" font-size="${fuenteFila}" fill="#B8BDB8">—</text>`
+      : `<text x="${xc}" y="${yFila}" text-anchor="middle" font-size="${fuenteFila}" font-weight="700" fill="${it.tenue ? '#B8BDB8' : '#17251F'}" style="font-variant-numeric:tabular-nums">${esc(it.fila)}</text>`;
+    if (it.detalle) s += '</g>';
+  });
+  return s + '</svg>';
+}

@@ -3,9 +3,11 @@
 // Todo se pinta con pintar(depto, periodo) y se redibuja al cambiar los selectores
 // General / Comercial y de período (pedidos del CEO, 2026-09-07).
 import { costoSalida, PARAMS_DEFECTO, VENTAS_TIPO, ORDEN_TIPOS, fmtQ } from './modelo.js';
+import { columnasPareadas, leyenda, anchoDe } from './graficas.js';
 import { cargarDatos, pintarPie, marcarNavActiva, fmtNum, fmtFecha, diasCalibrados,
   pintarSelectorDepto, vacantesDe, salidasDe, etiquetaDepto, notaAlcance,
-  pintarSelectorPeriodo, vacantesEnPeriodo, agregarVacantes, dimsSalidas, etiquetaPeriodo, rangoPeriodo, aniosYMeses, MES_CORTO, fmtYm, aplicarDesglose, COLOR_SUPERVISOR, marcaActual, etiquetaMarca, MARCAS_SIN_COSTO, MARCAS_OCULTAS } from './comun.js';
+  pintarSelectorPeriodo, vacantesEnPeriodo, agregarVacantes, dimsSalidas, etiquetaPeriodo, rangoPeriodo, aniosYMeses, MES_CORTO, fmtYm, aplicarDesglose, COLOR_SUPERVISOR, marcaActual, etiquetaMarca, MARCAS_SIN_COSTO, MARCAS_OCULTAS,
+  mesesDelPeriodo, activarDetalles, MES_LARGO } from './comun.js';
 
 marcarNavActiva();
 const datos = await cargarDatos();
@@ -424,6 +426,9 @@ function pintar(depto, periodo) {
     hallazgos.push(`Hay <b>${fmtNum(salidasSinTipo)} salidas</b> en tiendas todavía sin tipo${origenSinTipo ? ` (${origenSinTipo})` : ''}. Su costo se estima con un <b>supuesto ajustable</b> (arriba); clasificarlas en el archivo de tiendas reemplaza el supuesto por el dato real.`);
   }
 
+  // ── bajas vs. plazas cerradas por mes (Oscar, 2026-12-21) ──
+  try { pintarBajasVsCierres(vacantes, salidas, periodo, etiP); } catch (e) { console.warn('Bajas vs. plazas cerradas no disponible:', e); }
+
   document.getElementById('hallazgos').innerHTML = hallazgos.length
     ? hallazgos.slice(0, 4).map((h) => `<div class="hallazgo">${h}</div>`).join('')
     : `<p class="sub">Sin hallazgos para ${etiP} con este alcance.</p>`;
@@ -482,6 +487,70 @@ function pintar(depto, periodo) {
   }
 }
 
+// ── Bajas vs. plazas cerradas por mes (Oscar, 2026-12-21) ─────────────────────
+// Bajas: registro de SALIDAS por mes de la baja (salidas.json → porMes, ya con el alcance elegido).
+// Plazas cerradas: control de VACANTES con estatus CERRADA, por el mes en que se cerraron: la fecha de
+// cierre registrada o, si falta, la fecha de solicitud + sus "días transcurridos" registrados. Las que no
+// tienen ni lo uno ni lo otro no se pueden ubicar en un mes y quedan fuera. Debajo de cada mes va la mediana
+// de días que tardaron en cerrarse las plazas cerradas ese mes. El período elige qué meses se ven
+// (mesesDelPeriodo), no qué vacantes: una plaza pedida antes del período y cerrada dentro sí cuenta.
+const sumarDias = (iso, d) => { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + d); return t.toISOString().slice(0, 10); };
+const mesCierre = (r) => (r.cierre ?? (r.solicitud && r.dias != null && r.dias >= 0 ? sumarDias(r.solicitud, r.dias) : null))?.slice(0, 7) ?? null;
+const mediana = (a) => { const x = [...a].sort((p, q) => p - q); return x.length ? (x.length % 2 ? x[(x.length - 1) / 2] : Math.round((x[x.length / 2 - 1] + x[x.length / 2]) / 2)) : null; };
+const COLOR_BAJAS = '#8A5A9E', COLOR_CERRADAS = '#0B7A55'; // par validado (daltonismo y visión normal)
+let ultimoBvC = null; // para redibujar al cambiar el ancho de la pantalla
+function pintarBajasVsCierres(vacantes, salidas, periodo, etiP) {
+  ultimoBvC = [vacantes, salidas, periodo, etiP];
+  const generado = vacantes.generado;
+  const hoy = generado.slice(0, 7);
+  const cierres = {};
+  for (const r of vacantes.filas) {
+    if (r.estatus !== 'CERRADA') continue;
+    const ym = mesCierre(r);
+    if (!ym || ym > hoy) continue;
+    (cierres[ym] ??= []).push(r.dias != null && r.dias >= 0 ? r.dias : null);
+  }
+  const bajas = salidas?.porMes ?? {};
+  // todos los meses seguidos desde el primero con dato hasta hoy (un mes sin nada sale en cero)
+  const primero = [...Object.keys(bajas), ...Object.keys(cierres)].sort()[0];
+  const meses = [];
+  const ymDe = (y, m) => `${y}-${String(m).padStart(2, '0')}`;
+  if (primero) for (let [y, m] = primero.split('-').map(Number); ymDe(y, m) <= hoy; m === 12 ? (y++, m = 1) : m++) meses.push(ymDe(y, m));
+  const visibles = mesesDelPeriodo(periodo, meses, generado);
+  const mesSel = periodo.startsWith('m:') ? periodo.slice(2) : null;
+  const el = document.getElementById('bvc-grafica');
+  document.getElementById('h-bvc').textContent = `Bajas vs. plazas cerradas por mes · ${etiP}`;
+  if (!visibles.length) { el.innerHTML = `<p class="sub">Sin datos para ${etiP} con este alcance.</p>`; document.getElementById('bvc-resumen').innerHTML = ''; return; }
+  const plural = (n, uno, varios) => `${fmtNum(n)} ${n === 1 ? uno : varios}`;
+  const items = visibles.map((ym) => {
+    const [y, m] = ym.split('-');
+    const nB = bajas[ym] ?? 0, lista = cierres[ym] ?? [], dias = lista.filter((d) => d != null);
+    const med = mediana(dias);
+    const detDias = dias.length > 1
+      ? ` La mitad se cerró en ${plural(med, 'día', 'días')} o menos (la más rápida, ${plural(Math.min(...dias), 'día', 'días')}; la más lenta, ${plural(Math.max(...dias), 'día', 'días')}).`
+      : dias.length ? ` Tardó ${plural(med, 'día', 'días')} en cerrarse.` : '';
+    return {
+      eti: MES_CORTO[+m - 1], anio: y, a: nB, b: lista.length, fila: med == null ? null : String(med),
+      tenue: !!mesSel && ym !== mesSel,
+      titulo: `${MES_LARGO[+m - 1]} ${y}:`,
+      detalle: `${plural(nB, 'baja', 'bajas')} · ${plural(lista.length, 'plaza cerrada', 'plazas cerradas')}.${detDias}`,
+    };
+  });
+  el.innerHTML = leyenda([{ eti: 'Bajas del mes', color: COLOR_BAJAS }, { eti: 'Plazas cerradas en el mes', color: COLOR_CERRADAS }])
+    + columnasPareadas(items, { ancho: anchoDe(el), colorA: COLOR_BAJAS, colorB: COLOR_CERRADAS, etiFila: 'días' });
+  // resumen del tramo que se ve (o del mes elegido)
+  const tramo = mesSel ? [mesSel] : visibles;
+  const totB = tramo.reduce((s, ym) => s + (bajas[ym] ?? 0), 0);
+  const listas = tramo.flatMap((ym) => cierres[ym] ?? []);
+  const medT = mediana(listas.filter((d) => d != null));
+  const quien = mesSel ? `En ${fmtYm(mesSel)}` : `De ${fmtYm(visibles[0])} a ${fmtYm(visibles.at(-1))}`;
+  document.getElementById('bvc-resumen').innerHTML = `${quien}: <b>${plural(totB, 'baja', 'bajas')}</b> y <b>${plural(listas.length, 'plaza cerrada', 'plazas cerradas')}</b>`
+    + (medT != null ? `; la mitad de esas plazas tardó <b>${plural(medT, 'día', 'días')}</b> o menos en cerrarse.` : '.')
+    + (mesSel ? ' Los meses anteriores se ven en claro como contexto.' : '');
+}
+let tBvC = null;
+window.addEventListener('resize', () => { clearTimeout(tBvC); tBvC = setTimeout(() => ultimoBvC && pintarBajasVsCierres(...ultimoBvC), 150); });
+
 // ── selectores globales ──────────────────────────────────────────────────────
 let depto = pintarSelectorDepto((d) => { depto = d; pintar(depto, periodo); });
 // desde cuándo hay datos en cada fuente (el Resumen mezcla las tres)
@@ -496,3 +565,4 @@ let periodo = pintarSelectorPeriodo(
   (p) => { periodo = p; pintar(depto, periodo); });
 pintar(depto, periodo);
 pintarPie(meta);
+activarDetalles();

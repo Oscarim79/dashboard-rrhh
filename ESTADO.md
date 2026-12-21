@@ -1,5 +1,22 @@
 # Estado del proyecto — Dashboard RRHH
 
+## ✅ HECHO Y PUBLICADO 2026-12-21: "Bajas vs. plazas cerradas por mes" en el Resumen (pedido de Oscar)
+
+- Gráfica nueva en el Resumen, antes de "Hallazgos": por cada mes, dos columnas — **bajas del mes** (morado #8A5A9E,
+  registro de SALIDAS, `salidas.json → porMes` con el alcance elegido) y **plazas cerradas en el mes** (verde, control
+  de VACANTES con estatus CERRADA). Debajo de cada mes, la fila "días": la **mediana de días que tardaron en cerrarse**
+  las plazas cerradas ese mes. Al tocar un mes sale el detalle (bajas, plazas cerradas, la más rápida y la más lenta).
+  Abajo, una línea resumen del tramo que se ve.
+- Mes de cierre: la fecha de cierre registrada; si falta, fecha de solicitud + "días transcurridos" registrados (así
+  entran las plazas de 2025 que solo traen días). Las CERRADAS sin fecha ni días (75) no se pueden ubicar y no salen.
+- Responde a General/Comercial, marca y período (`mesesDelPeriodo`: 12m = 13 meses, todo = últimos 18, mes suelto =
+  12 meses con los anteriores en claro). El período elige qué meses se ven, no qué vacantes.
+- Código: `pintarBajasVsCierres` en `public/js/resumen.js` y `columnasPareadas` en `public/js/graficas.js`. Colores
+  validados para daltonismo con la skill dataviz (el verde con el gris-verde de siempre no se distinguía).
+- Ojo con lo que muestra: casi todos los meses hay **más bajas que plazas cerradas** (últimos 12 meses Comercial: 122
+  bajas vs 77 plazas cerradas) porque no toda baja abre una plaza en el control de vacantes. Noviembre 2026 sale con
+  19 bajas y 0 plazas cerradas en Comercial: o no se ha registrado el cierre o siguen abiertas.
+
 ## ✅ HECHO 2026-11-11: directorio unificado de tiendas (Soporte Técnico) → coordenadas exactas y Abi Q Zona 10
 
 - Oscar pasó el enlace de un archivo "con información actualizada de las tiendas, con tiendas nuevas". Es el
