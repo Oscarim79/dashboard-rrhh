@@ -147,10 +147,11 @@ try {
     const futRatio = (DOC.personasRRHH / futura) * 100;
     if (futRatio < bMin && hoyRatio < bMin) {
       const dec = hoyRatio.toFixed(1) === futRatio.toFixed(1) ? 2 : 1;
-      q('alerta-rrhh').innerHTML = `
+      // va al inicio de la página y también en el punto 6 (Oscar, 2026-12-21)
+      const alerta = (h) => `
         <div class="alerta-banda"><span aria-hidden="true">⚠</span> Alerta</div>
         <div class="alerta-cuerpo">
-          <h2>Vienen ${nTiendas} tiendas nuevas y RRHH ya está por debajo del mínimo del sector. Con ellas quedará aún más abajo.</h2>
+          <${h}>Vienen ${nTiendas} tiendas nuevas y RRHH ya está por debajo del mínimo del sector. Con ellas quedará aún más abajo.</${h}>
           <div class="alerta-cifras">
             <div><b>${bMin.toFixed(1)}</b>mínimo del sector</div>
             <div><b>${hoyRatio.toFixed(dec)}</b>RRHH hoy</div>
@@ -159,7 +160,10 @@ try {
           <p>Personas de RRHH por cada 100 colaboradores. Abrir ${nTiendas} tiendas (${nuevas.map((t) => `${t.n} de ${t.marca}`).join(' y ')}) suma unas <b>${fmtNum(abrir)} personas</b>: la empresa pasaría de ${fmtNum(plantilla)} a unos ${fmtNum(futura)} colaboradores, con las <b>mismas ${DOC.personasRRHH} personas en RRHH</b>.</p>
           <p class="pie">Colaboradores al cierre de ${MES_LARGO[cierre.mesNum - 1]} de ${cierre.anio}. Las tiendas y las personas para abrirlas son los supuestos del presupuesto de RRHH. Referencia del sector: ${bMin} a ${bMax} (SHRM, ADP, Indeed).</p>
         </div>`;
-      q('alerta-rrhh').hidden = false;
+      for (const [id, h] of [['alerta-rrhh', 'h2'], ['alerta-rrhh-6', 'h4']]) {
+        q(id).innerHTML = alerta(h);
+        q(id).hidden = false;
+      }
     }
   }
 } catch (e) { console.warn('benchmark', e); }
