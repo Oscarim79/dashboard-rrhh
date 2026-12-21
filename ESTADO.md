@@ -1,5 +1,20 @@
 # Estado del proyecto — Dashboard RRHH
 
+## ✅ HECHO Y PUBLICADO 2026-12-21: revisión del presupuesto lleno + SSO por tienda (Oscar)
+
+- Oscar llenó la pestaña PRESUPUESTO RRHH; revisión de Claude: aguinaldo/Bono 14 estaba en MONTO MENSUAL (×12 de más),
+  IGSS con un número que no cuadraba, TalentCards duplicada en FIJO y PROPUESTA. Oscar lo corrigió: fijo Q1,697,201,
+  propuesta Q289,356 (TalentCards ya es gasto fijo, Q1,755/mes).
+- **"correo" congelaba el sitio:** la fila "Licencias (correo, …)" disparaba el anti-fugas del presupuesto y el aviso
+  citaba el texto, lo que abortaba el anti-fugas general (2 corridas fallidas). Arreglado (commit cff0196): el concepto se
+  publica como "cuentas de trabajo" y el aviso ya no cita el texto.
+- **SSO (Claude lo escribió en el sheet):** el monto de la asistente (Q202,595, sin desglose) es pago único para dejar
+  las 49 tiendas actuales (44 Americana + 5 Abi Q) con lo que exige el IGSS → INVERSION "SSO de las 49 tiendas actuales".
+  Nueva fila INVERSION "SSO de las 10 tiendas nuevas" = `=F33/49*10` ≈ Q41,346 (≈Q4,135 por tienda). Nueva fila FIJO
+  "Mantenimiento anual de SSO" SIN monto (no se publica) hasta que la asistente dé el costo anual. Inversión total Q243,941.
+- Pendiente de Oscar (opcional): costo anual de mantenimiento SSO; filas en Q0 (psicométricas, exámenes médicos) dejarlas
+  vacías para que no salgan; capacitaciones de Zacapa están en el rubro "Bienestar y clima"; enlace del sheet a "Lector".
+
 ## ✅ HECHO Y PUBLICADO 2026-12-21: presupuesto con crecimiento de 20% y 10 tiendas nuevas
 
 - Oscar: el presupuesto supone **crecimiento de 20% con 10 tiendas nuevas (9 Americana, 1 Abi Q)** y quiere que eso
