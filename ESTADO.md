@@ -1,6 +1,6 @@
 # Estado del proyecto — Dashboard RRHH
 
-## 🟡 HECHO 2026-12-21 (datos ya en el sheet; falta publicar el código): presupuesto con crecimiento de 20% y 10 tiendas nuevas
+## ✅ HECHO Y PUBLICADO 2026-12-21: presupuesto con crecimiento de 20% y 10 tiendas nuevas
 
 - Oscar: el presupuesto supone **crecimiento de 20% con 10 tiendas nuevas (9 Americana, 1 Abi Q)** y quiere que eso
   quede súper claro en el sheet y en el tablero, con cuántas contrataciones se usan y en base a qué.
@@ -17,7 +17,8 @@
 - **Sheet cargado por Claude (2026-12-21, sesión de Oscar en el navegador):** filas 46–51 TIPO SUPUESTO (20%, 9, 1, 32,
   12, 20 con sus notas en NOTA) y filas 19/21/22 polígrafo/kit/viáticos = 60,000 / 9,000 / 30,000 con notas nuevas.
   `npm run actualizar` lo lee: contratacionesMes 20 (fuente 'presupuesto'), Q3,000 / Q450 / Q1,500 por contratado,
-  anti-fugas limpio. **PENDIENTE:** commit + push del código (sin él, el sitio en vivo divide Q60,000 entre 16.6).
+  anti-fugas limpio. Publicado (commit 115579e); verificado en vivo: meta.json con 20 / 'presupuesto' y la Propuesta
+  muestra la tarjeta de supuestos y "Q3,000 por contratado × 20 al mes".
 - **Seguridad (avisado a Oscar 2026-12-21):** el sheet de RRHH se puede editar con solo tener el enlace, sin cuenta.
   Recomendado: enlace en "Lector" y editores por correo. El pipeline solo descarga, no se rompe. Lo cambia Oscar.
 
