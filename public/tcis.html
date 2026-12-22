@@ -42,6 +42,8 @@
   .nota-clave h2 { margin: 0 0 6px; font-size: 18px; line-height: 1.3; }
   .nota-clave ul { margin: 6px 0 0 20px; }
   .nota-clave li { margin-bottom: 4px; }
+  .como-llenar ul { margin: 8px 0 0 20px; font-size: 14.5px; line-height: 1.5; }
+  .como-llenar li { margin-bottom: 6px; }
   @media print { .cabecera, nav#menu, #velo, .botones { display: none; } body { padding-left: 0; } .tci { break-inside: avoid; } }
 </style>
 </head>
@@ -108,6 +110,17 @@
     <p class="titular">Las bajas de la empresa son contexto y <b>no califican a RRHH</b>. Lo que sí se mide es la estabilidad de la persona nueva, en la meta 1.</p>
     <div id="referencia"></div>
     <p class="pie">En cada casilla, arriba el dato de 2027 y abajo, en pequeño, el del mismo mes de 2026. El total suma solo los meses ya cerrados.</p>
+  </div>
+  <h2>Cómo se llena</h2>
+  <div class="tarjeta como-llenar">
+    <p class="titular">RRHH anota el avance una vez al mes en la pestaña <b>TCIs 2027</b> del sheet de Gestión.</p>
+    <ul>
+      <li>Al cierre de cada mes se escribe el número en la columna <b>ENERO</b>, <b>FEBRERO</b> o <b>MARZO</b>. La columna COMENTARIO explica qué número va en cada fila.</li>
+      <li>Las filas que dicen <b>automático</b> (1C, salidas antes de 90 días, y 3A, días para llenar una plaza) no se llenan: las calcula el tablero.</li>
+      <li>No se cambian los encabezados ni la columna <b>CODIGO</b>: con eso el tablero reconoce cada meta.</li>
+      <li>Si un mes ya cerró y no se ha escrito su número, aquí aparece <b>Falta anotar</b>.</li>
+      <li>La página se actualiza sola, normalmente el mismo día.</li>
+    </ul>
   </div>
 </main>
 <footer></footer>

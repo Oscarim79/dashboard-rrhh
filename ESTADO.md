@@ -23,7 +23,7 @@
 - Probado con una copia del sheet simulando ene–mar 2026 (con y sin la pestaña), en teléfono y escritorio, sin errores.
 - Pestaña **TCIs 2027** creada por Claude en el sheet de Gestión (12 medidas, junto a CONTROL DE VACANTES); el pipeline la lee.
   RRHH anota ENERO, FEBRERO y MARZO al cierre de cada mes; no cambiar la columna CODIGO ni los encabezados. Las filas
-  "automático" (1C y 3A) no se llenan.
+  "automático" (1C y 3A) no se llenan. La página lo explica al final, en "Cómo se llena".
 
 ## ✅ HECHO Y PUBLICADO 2026-12-21: asistente nueva de RRHH en la propuesta (Oscar)
 
