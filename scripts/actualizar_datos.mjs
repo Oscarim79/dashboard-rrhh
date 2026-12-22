@@ -11,6 +11,7 @@ import XLSX from 'xlsx';
 import { calcularEstabilidad, contarPermanencia, contarPersonalEstable, UMBRAL_ESTABLE_ANIOS, GRUPOS_PUESTO } from './lib/estabilidad.mjs';
 import { columnasTiendas, contarTiendas, unirRegistro } from './lib/tiendas.mjs';
 import { REQ_PRESUPUESTO, leerPresupuesto } from './lib/presupuesto.mjs';
+import { REQ_TCIS, armarTCIs } from './lib/tcis.mjs';
 import { PARAMS_DEFECTO, aplicarGastosDelSheet } from '../public/js/modelo.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -1131,6 +1132,18 @@ let presupuestoJson = null;
   }
 }
 
+// ── TCIs DE RRHH (Oscar, 2026-12-22): metas del trimestre, página TCIs (ver scripts/lib/tcis.mjs) ───
+let tcisJson;
+{
+  const { avisos, ...datos } = armarTCIs({
+    hoja: detectar(wb, REQ_TCIS), norm, colIdx, hoyISO: hoy.toISOString().slice(0, 10),
+    salidas: regsSalidas.filter((r) => !MARCAS_EXCLUIDAS.has(r.marca)), vacantes: vacantesJson.filas,
+  });
+  calidad.push(...avisos);
+  tcisJson = { generado: hoy.toISOString(), ...datos };
+  console.log(`TCIs: ${datos.pestana ? 'pestaña encontrada' : 'sin pestaña TCIs 2027'} · ${JSON.stringify(datos.valores)}`);
+}
+
 // ── TIENDAS POR MARCA (Oscar, 2026-10-12): pestaña de tiendas del sheet de RRHH ───
 // Para el Resumen: tiendas activas por marca (y por tipo), contadas de la pestaña TIENDAS (detectada arriba, en
 // REGISTRO DE TIENDAS; solo conteos). Si la pestaña no aparece, se cuenta desde config/tiendas.json y se avisa.
@@ -1223,6 +1236,7 @@ buscarFugas(metaJson, 'meta', hallazgos);
 if (salidasJson) buscarFugas(salidasJson, 'salidas', hallazgos);
 if (integracionJson) buscarFugas(integracionJson, 'integracion', hallazgos);
 if (estabilidadJson) buscarFugas(estabilidadJson, 'estabilidad', hallazgos);
+buscarFugas(tcisJson, 'tcis', hallazgos);
 if (hallazgos.length) {
   console.error('\n⛔ VERIFICACIÓN ANTI-FUGAS FALLÓ — NO se publicó nada. Hallazgos:');
   for (const h of hallazgos) console.error('  - ' + h);
@@ -1238,6 +1252,7 @@ writeFileSync(path.join(outDir, 'salidas.json'), JSON.stringify(salidasJson ?? {
 writeFileSync(path.join(outDir, 'integracion.json'), JSON.stringify(integracionJson ?? { generado: hoy.toISOString(), total: null }));
 writeFileSync(path.join(outDir, 'estabilidad.json'), JSON.stringify(estabilidadJson ?? { generado: hoy.toISOString(), alcances: null }));
 writeFileSync(path.join(outDir, 'meta.json'), JSON.stringify(metaJson, null, 2));
+writeFileSync(path.join(outDir, 'tcis.json'), JSON.stringify(tcisJson));
 writeFileSync(path.join(outDir, 'tiendas.json'), JSON.stringify(tiendasJson));
 writeFileSync(path.join(outDir, 'presupuesto.json'), JSON.stringify(presupuestoJson ?? { generado: hoy.toISOString(), lineas: null }));
 if (calidad.length) {

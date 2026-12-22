@@ -232,6 +232,18 @@ Q76,101); el dashboard implementa el modelo acordado, no ese residuo.
   `scripts/generar_plantilla_presupuesto.mjs`. La evaluación de costo/impacto de la propuesta es un documento privado
   (ver ESTADO.md), no va al sitio.
 
+## TCIs de RRHH (Oscar, 2026-12-22)
+
+- `public/tcis.html` + `js/pag-tcis.js`; metas, responsables, acciones y fórmula en `public/js/tcis-datos.js` (lo comparte el
+  pipeline). Para otro trimestre: cambiar `TRIMESTRE` y `TCIS` ahí y regenerar la plantilla. Solo cargos, nunca nombres.
+- `scripts/lib/tcis.mjs` → `tcis.json`: 3A sale de VACANTES y 1C/R1 de SALIDAS; el resto, de la pestaña **TCIs 2027** (se
+  detecta por encabezados; se cruza por CODIGO y solo se leen los números de los tres meses). La pestaña PRUEBA TCIs trae
+  metas personales de Oscar: no se lee ni se publica.
+- Avance ideal = meses cerrados ÷ 3. Un mes cerrado sin anotar cuenta 0 en las medidas mensuales y dice "Falta anotar".
+- **Nunca calificar a RRHH por las bajas de la empresa** (Oscar: "no somos quienes despiden o renuncian"): R1 es solo
+  contexto. La única salida que sí es meta es la de personas nuevas antes de 90 días (1C, máximo 12 en el trimestre). Las metas de RRHH miden lo que RRHH sí hace. Una TCI con `sin.pausa` se muestra pero no entra en los promedios.
+- Tiendas nuevas: en espera hasta que Gerencia dé fecha y lugar; no se ponen metas de contratación por ellas.
+
 ## Friotec fuera de todo; Abi Q dentro de salidas, rotación y vacantes pero SIN costo (Oscar, 2026-09-16)
 
 - Dos listas en el pipeline. `MARCAS_EXCLUIDAS` (hoy solo **Friotec**): sus filas de SALIDAS y VACANTES no

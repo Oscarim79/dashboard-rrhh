@@ -1,5 +1,29 @@
 # Estado del proyecto — Dashboard RRHH
 
+## 🟡 HECHO 2026-12-22, SIN PUBLICAR: página TCIs, metas de RRHH enero–marzo 2027 (Oscar)
+
+- Página nueva `tcis.html` (última del menú): 5 metas, responsable, resultado de cada mes, avance contra el ideal y
+  semáforo Mal/Cuidado/Bien/Excelente (ideal ± 5 puntos, como la pestaña PRUEBA TCIs).
+- Metas: 1 banco de 15 candidatos (3 por región), plan de apertura y máximo 12 salidas antes de 90 días (jefe) · 2 entrevista de salida en 90% de las renuncias,
+  reporte de rotación en los primeros 5 días hábiles y tiendas en alerta (3+ salidas en 6 meses) revisadas con Comercial (jefe) ·
+  3 mediana de 15 días por plaza (18 en 2026, 24 de julio a diciembre), 100% de los nuevos con contrato al día y con usuario de
+  TalentCards (asistente) · 4 llamadas a los 15 días, un mes y tres meses (90%) y SSO en 16 de 49 tiendas (asistente de
+  seguimiento) · 5 inducción 100% (asistente nueva).
+- **Las bajas de la empresa NO son meta (Oscar, 2026-12-22): RRHH no es quien renuncia ni quien despide.** Van al final de la
+  página como contexto, comparadas con 2026. Nota resaltada al inicio (pedida por Oscar): RRHH no se mide por rotación; sí por
+  la estabilidad de la persona nueva. Esa estabilidad SÍ es meta (decisión final de Oscar): máximo 12 salidas antes de 90
+  días en el trimestre, medida 1C, a cargo del jefe.
+- **La meta 4 está EN PAUSA** hasta que esa persona regrese al departamento: se muestra y no cuenta. La página abre en "Con el
+  equipo actual"; la 5 la cubre la asistente. Cuando regrese: quitar `sin.pausa` en tcis-datos.js y ajustar la meta a los meses
+  que queden del trimestre.
+- Por confirmar: el control de integración del sheet tiene columnas de llamada a 20, 40 y 60 días; Oscar indicó 15 días, un
+  mes y tres meses. No se cambió el sheet.
+- **Tiendas nuevas (Oscar, 2026-12-22): sin fecha ni lugar no se puede contratar.** Quedan "en espera", no cuentan en el
+  avance; se quitó la meta de 60 contrataciones. Cuando haya fechas, revisar la meta 1 y el SSO de la 4.
+- Probado con una copia del sheet simulando ene–mar 2026 (con y sin la pestaña), en teléfono y escritorio, sin errores.
+- PENDIENTE: publicar (commit y push) y crear la pestaña **TCIs 2027** en el sheet, copiando `plantillas/TCIs 2027.xlsx`
+  (solo en la computadora de Oscar; se regenera con `node scripts/generar_plantilla_tcis.mjs`). Sin ella, lo que va a mano sale vacío.
+
 ## ✅ HECHO Y PUBLICADO 2026-12-21: asistente nueva de RRHH en la propuesta (Oscar)
 
 - Oscar agregó en PRESUPUESTO RRHH (TIPO PROPUESTA, rubro Personal de RRHH) una asistente más
