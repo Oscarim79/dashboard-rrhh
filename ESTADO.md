@@ -1,6 +1,6 @@
 # Estado del proyecto — Dashboard RRHH
 
-## 🟡 HECHO 2026-12-22, SIN PUBLICAR: página TCIs, metas de RRHH enero–marzo 2027 (Oscar)
+## ✅ HECHO Y PUBLICADO 2026-12-22: página TCIs, metas de RRHH enero–marzo 2027 (Oscar)
 
 - Página nueva `tcis.html` (última del menú): 5 metas, responsable, resultado de cada mes, avance contra el ideal y
   semáforo Mal/Cuidado/Bien/Excelente (ideal ± 5 puntos, como la pestaña PRUEBA TCIs).
@@ -21,8 +21,9 @@
 - **Tiendas nuevas (Oscar, 2026-12-22): sin fecha ni lugar no se puede contratar.** Quedan "en espera", no cuentan en el
   avance; se quitó la meta de 60 contrataciones. Cuando haya fechas, revisar la meta 1 y el SSO de la 4.
 - Probado con una copia del sheet simulando ene–mar 2026 (con y sin la pestaña), en teléfono y escritorio, sin errores.
-- PENDIENTE: publicar (commit y push) y crear la pestaña **TCIs 2027** en el sheet, copiando `plantillas/TCIs 2027.xlsx`
-  (solo en la computadora de Oscar; se regenera con `node scripts/generar_plantilla_tcis.mjs`). Sin ella, lo que va a mano sale vacío.
+- Pestaña **TCIs 2027** creada por Claude en el sheet de Gestión (12 medidas, junto a CONTROL DE VACANTES); el pipeline la lee.
+  RRHH anota ENERO, FEBRERO y MARZO al cierre de cada mes; no cambiar la columna CODIGO ni los encabezados. Las filas
+  "automático" (1C y 3A) no se llenan.
 
 ## ✅ HECHO Y PUBLICADO 2026-12-21: asistente nueva de RRHH en la propuesta (Oscar)
 
