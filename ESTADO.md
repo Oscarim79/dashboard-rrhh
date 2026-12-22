@@ -1,5 +1,14 @@
 # Estado del proyecto — Dashboard RRHH
 
+## ▶️ QUÉ SIGUE (al cierre del 2026-12-22)
+
+1. **Al cerrar enero de 2027:** RRHH anota ENERO en la pestaña TCIs 2027; revisar que la página muestre el primer avance.
+2. **Cuando regrese la asistente de seguimiento:** quitar la pausa de la meta 4 (`sin.pausa` en tcis-datos.js) y, en el
+   control de integración, cambiar las llamadas de 20/40/60 días a 15 días, un mes y tres meses (lo decide Oscar).
+3. **Cuando Gerencia apruebe la propuesta:** que la página TCIs abra en "Con la propuesta aprobada" (`escenario` en pag-tcis.js).
+4. **Cuando haya fecha y lugar de las tiendas nuevas:** revisar la meta 1 y el SSO de la 4.
+5. Presupuesto en el sheet (Oscar): cuotas patronales de la asistente nueva; opcional, el costo anual de mantenimiento de SSO.
+
 ## ✅ HECHO Y PUBLICADO 2026-12-22: página TCIs, metas de RRHH enero–marzo 2027 (Oscar)
 
 - Página nueva `tcis.html` (última del menú): 5 metas, responsable, resultado de cada mes, avance contra el ideal y
@@ -1061,5 +1070,4 @@ Abrir `D:\Proyectos\DASHBOARD RRHH` y preguntar "¿en qué nos quedamos?". Coman
 `node scripts/generar_mapa.mjs` (contornos del mapa), `npx --yes serve -l 4173 public` (sitio local;
 ojo: `serve` recorta la parte "?" de las URL, por eso los enlaces internos usan "#").
 Para cambios: editar → commit → push (el push despliega solo; `gh workflow run actualizar.yml` publica
-sin esperar a las 6:00). Último cierre: 2026-09-09, sesión larga (comparativa, supervisores, mapa, marcas,
-rotación calculada).
+sin esperar a las 6:00). Último cierre: 2026-12-22 (página TCIs).
